@@ -3,6 +3,7 @@ from Pyfrontier.frontier_model._dea import EnvelopDEA, MultipleDEA
 from Pyfrontier.frontier_model._directional_dea import DirectionalDEA
 from Pyfrontier.frontier_model._fdh import FDH
 from Pyfrontier.frontier_model._hierarchical_dea import HierarchalDEA
+from Pyfrontier.frontier_model._network import LinkedResult, network_analysis
 from Pyfrontier.frontier_model._sbm_dea import SBMDEA
 from Pyfrontier.frontier_model._super import super_efficiency
 from Pyfrontier.frontier_model._window import WindowResult, window_analysis
@@ -14,8 +15,10 @@ __all__ = [
     "DirectionalDEA",
     "EnvelopDEA",
     "HierarchalDEA",
+    "LinkedResult",
     "MultipleDEA",
     "WindowResult",
+    "network_analysis",
     "super_efficiency",
     "window_analysis",
 ]
