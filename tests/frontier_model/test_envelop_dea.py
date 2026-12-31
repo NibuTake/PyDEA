@@ -55,10 +55,11 @@ def test_super_efficiency(house_data):
     )
     dea.fit(df[["cost", "time"]].to_numpy(), df[["profit"]].to_numpy())
 
-    for r in dea.result:
-        print(r.score)
-
-    assert True
+    assert len(dea.result) == 5
+    assert dea.result[0].score == 2
+    assert dea.result[3].score == 1
+    assert dea.result[4].score == 0.5
+    assert all(len(r.weights) == 4 for r in dea.result)
 
 
 class TestEnvelopeFrontierLambda:
