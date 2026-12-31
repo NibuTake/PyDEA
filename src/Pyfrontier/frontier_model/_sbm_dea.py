@@ -52,3 +52,8 @@ class SBMDEA:
     def result(self) -> List[SBMResult]:
         """Results in original row order, including slacks in original units."""
         return self._result
+
+    @property
+    def results(self) -> List[SBMResult]:
+        """Alias for result, consistent with the other fitted models."""
+        return self.result
