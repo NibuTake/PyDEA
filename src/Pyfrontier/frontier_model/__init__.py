@@ -6,6 +6,7 @@ from Pyfrontier.frontier_model._dynamic import dynamic_analysis
 from Pyfrontier.frontier_model._dynamic_network import dynamic_network_analysis
 from Pyfrontier.frontier_model._fdh import FDH
 from Pyfrontier.frontier_model._hierarchical_dea import HierarchalDEA
+from Pyfrontier.frontier_model._malmquist import MalmquistResult, malmquist_index
 from Pyfrontier.frontier_model._network import LinkedResult, network_analysis
 from Pyfrontier.frontier_model._sbm_dea import SBMDEA
 from Pyfrontier.frontier_model._super import super_efficiency
@@ -20,11 +21,13 @@ __all__ = [
     "EnvelopDEA",
     "HierarchalDEA",
     "LinkedResult",
+    "MalmquistResult",
     "MultipleDEA",
     "WindowResult",
     "bootstrap_analysis",
     "dynamic_analysis",
     "dynamic_network_analysis",
+    "malmquist_index",
     "network_analysis",
     "super_efficiency",
     "window_analysis",

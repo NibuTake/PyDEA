@@ -271,6 +271,32 @@ checks arithmetic only. General models solve one LP per unit per draw
 plus the original fit. The single-input, single-output CRS case uses a
 closed form.
 
+## Malmquist productivity change
+
+```python
+from Pyfrontier.frontier_model import malmquist_index
+
+x = [[[10], [10]], [[10], [10]]]
+y = [[[10], [5]], [[12], [9]]]
+rows = malmquist_index(x, y, period_ids=["before", "after"], unit_ids=["A", "B"])
+b = rows[1]
+print(b.productivity_change, b.efficiency_change, b.technical_change)
+# approximately 1.8, 1.5, 1.2
+```
+
+At the same input, B's output rose from 5 to 9 (80% growth). Its
+efficiency rose from 5/10 to 9/12, a factor of 1.5. The frontier moved by
+a factor of 1.2. These factors multiply. A unit can catch up even when
+the frontier retreats.
+
+This output-oriented index assumes constant returns to scale. Each
+period has its own frontier. The four output distances include both
+cross-period comparisons, which may exceed one. The index is the
+geometric mean of the two productivity ratios. Supply a balanced panel
+with comparable measurement units, workloads and quality criteria.
+See [Statistics Canada, Appendix A](https://publications.gc.ca/Collection/Statcan/11F0027M/11F0027MIE2003010.pdf#page=30)
+for the distance-function decomposition.
+
 ## Communication
 
 - [Issues](https://github.com/NibuTake/PyDEA/issues) for bug reports and feature requests.
