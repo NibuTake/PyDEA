@@ -1,4 +1,5 @@
 from Pyfrontier.frontier_model._additive_dea import AdditiveDEA
+from Pyfrontier.frontier_model._bootstrap import BootstrapResult, bootstrap_analysis
 from Pyfrontier.frontier_model._dea import EnvelopDEA, MultipleDEA
 from Pyfrontier.frontier_model._directional_dea import DirectionalDEA
 from Pyfrontier.frontier_model._dynamic import dynamic_analysis
@@ -14,12 +15,14 @@ __all__ = [
     "FDH",
     "SBMDEA",
     "AdditiveDEA",
+    "BootstrapResult",
     "DirectionalDEA",
     "EnvelopDEA",
     "HierarchalDEA",
     "LinkedResult",
     "MultipleDEA",
     "WindowResult",
+    "bootstrap_analysis",
     "dynamic_analysis",
     "dynamic_network_analysis",
     "network_analysis",
