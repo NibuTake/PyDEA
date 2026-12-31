@@ -89,6 +89,31 @@ Inspect `x_slack` and `y_slack` for the changes in original units and
 `weights` for the peer combination. The default is VRS. CRS, NIRS and
 NDRS are also available.
 
+## Free Disposal Hull (available from source)
+
+Use `FDH` when a benchmark must be a single observed unit. This example
+compares three units producing the same output.
+
+```python
+from Pyfrontier.frontier_model import FDH
+
+x = [[3, 3], [1, 4], [4, 1]]
+y = [[1], [1], [1]]
+fdh = FDH(orient="in")
+fdh.fit(x, y)
+print(fdh.result[0].score)    # 1.0
+print(fdh.result[0].weights)  # [1.0, 0.0, 0.0]
+```
+
+The other two units each use more of one input. Neither can replace
+the first unit. Convex VRS DEA can instead average them to use
+`[2.5, 2.5]`, giving an input score of 5/6.
+
+Inputs and outputs must be finite and strictly positive. The input
+score is the smallest feasible radial multiplier. With `orient="out"`
+the score is the largest feasible output multiplier. The nonzero weight
+locates the observed peer. The projection includes any remaining slacks.
+
 ## Communication
 
 - [Issues](https://github.com/NibuTake/PyDEA/issues) for bug reports and feature requests.

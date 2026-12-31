@@ -4,16 +4,8 @@ import numpy as np
 
 from Pyfrontier.domain import DMUSet, Frontier, FrontierType, SBMResult
 from Pyfrontier.domain.parallel import NumberOfJobs
+from Pyfrontier.frontier_model._data import positive_units
 from Pyfrontier.solver._sbm_solver import SBMSolver
-
-
-def _positive_matrix(values, name):
-    data = np.array(values, dtype=float, copy=True)
-    if data.ndim != 2 or not data.size:
-        raise ValueError(f"{name} must be a nonempty 2D matrix")
-    if not np.isfinite(data).all() or (data <= 0).any():
-        raise ValueError(f"{name} must be finite and strictly positive")
-    return data
 
 
 class SBMDEA:
@@ -51,18 +43,7 @@ class SBMDEA:
             ValueError: For invalid data, IDs or labels.
             RuntimeError: If the transformed LP has no valid optimum.
         """
-        x = _positive_matrix(inputs, "inputs")
-        y = _positive_matrix(outputs, "outputs")
-        if len(x) != len(y):
-            raise ValueError("inputs and outputs must have the same number of rows")
-        if not (isinstance(index, (float, np.floating)) and np.isnan(index)):
-            index = np.asarray(index)
-            if index.shape != (len(x),) or not np.issubdtype(index.dtype, np.integer):
-                raise ValueError("index must contain one integer per DMU")
-        if labels is not None and np.shape(labels) != (len(x),):
-            raise ValueError("labels must contain one label per DMU")
-
-        units = DMUSet(x, y, index, labels=labels)
+        units = positive_units(inputs, outputs, index, labels)
         self._result = SBMSolver(self.frontier, units, self.n_jobs).apply()
         self.DMUs = units
 
