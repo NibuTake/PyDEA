@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from Pyfrontier.domain import EnvelopResult
-from Pyfrontier.frontier_model import EnvelopDEA, FDH
+from Pyfrontier.frontier_model import FDH, EnvelopDEA
 
 
 def test_convex_mix_can_improve_when_no_individual_peer_can():
@@ -80,4 +80,4 @@ def test_invalid_data(bad):
 
 def test_invalid_orientation():
     with pytest.raises(ValueError):
-        FDH("other")
+        FDH("other")  # ty: ignore[invalid-argument-type]

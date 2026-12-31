@@ -5,6 +5,10 @@ Pyfrontier datasets module.
 """
 
 import csv
+from typing import TYPE_CHECKING, Dict, List, Union
+
+if TYPE_CHECKING:
+    from pandas import DataFrame
 from pathlib import Path
 
 # 列名の日英対応
@@ -76,7 +80,9 @@ _PREFECTURE_NAMES = {
 }
 
 
-def load_library_data(as_dataframe: bool = False, lang: str = "ja"):
+def load_library_data(
+    as_dataframe: bool = False, lang: str = "ja"
+) -> Union[List[Dict[str, str]], "DataFrame"]:
     """図書館データセットを読み込む。
 
     都道府県別の公共図書館統計データを返します。
@@ -117,11 +123,11 @@ def load_library_data(as_dataframe: bool = False, lang: str = "ja"):
     if as_dataframe:
         try:
             import pandas as pd
-        except ImportError:
+        except ImportError as exc:
             raise ImportError(
                 "pandas is required for as_dataframe=True. "
                 "Install it with: pip install pandas"
-            )
+            ) from exc
         df = pd.read_csv(data_path)
         if lang == "en":
             df = df.rename(columns=_COLUMN_NAMES)
@@ -133,9 +139,7 @@ def load_library_data(as_dataframe: bool = False, lang: str = "ja"):
         data = list(reader)
 
     if lang == "en":
-        data = [
-            {_COLUMN_NAMES.get(k, k): v for k, v in row.items()} for row in data
-        ]
+        data = [{_COLUMN_NAMES.get(k, k): v for k, v in row.items()} for row in data]
         for row in data:
             if "prefecture" in row:
                 row["prefecture"] = _PREFECTURE_NAMES.get(
@@ -156,4 +160,4 @@ def get_library_data_path() -> Path:
     return Path(__file__).parent / "library_prefecture.csv"
 
 
-__all__ = ["load_library_data", "get_library_data_path"]
+__all__ = ["get_library_data_path", "load_library_data"]

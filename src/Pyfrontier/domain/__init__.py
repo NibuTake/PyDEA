@@ -1,5 +1,6 @@
 from Pyfrontier.domain.assurance_region import AssuranceRegion
-from Pyfrontier.domain.dmu import DMU, DMUSet, BooleanInput
+from Pyfrontier.domain.dmu import DMU, BooleanInput, DMUSet
+from Pyfrontier.domain.parallel import MultiProcessor, NumberOfJobs
 from Pyfrontier.domain.result import (
     AdditiveResult,
     DirectionalResult,
@@ -8,22 +9,21 @@ from Pyfrontier.domain.result import (
     SBMResult,
 )
 from Pyfrontier.domain.slack_weight import SlackWeight
-from Pyfrontier.domain.parallel import NumberOfJobs, MultiProcessor
 from Pyfrontier.domain.type import Frontier, FrontierType
 
 __all__ = [
     "DMU",
-    "DMUSet",
-    "BooleanInput",
-    "DirectionalResult",
-    "EnvelopResult",
-    "MultipleResult",
-    "SBMResult",
     "AdditiveResult",
     "AssuranceRegion",
-    "SlackWeight",
-    "NumberOfJobs",
-    "MultiProcessor",
+    "BooleanInput",
+    "DMUSet",
+    "DirectionalResult",
+    "EnvelopResult",
     "Frontier",
     "FrontierType",
+    "MultiProcessor",
+    "MultipleResult",
+    "NumberOfJobs",
+    "SBMResult",
+    "SlackWeight",
 ]

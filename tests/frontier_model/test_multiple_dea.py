@@ -41,8 +41,8 @@ def test_can_assurance_region(house_data):
 
     multiple_dea.fit(house_data[["Fee", "House"]].values, house_data[["Income"]].values)
 
-    [r for r in multiple_dea.result]
-    assert True
+    assert len(multiple_dea.result) == len(house_data)
+    assert all(r.x_weight[0] + 1e-6 >= r.x_weight[1] for r in multiple_dea.result)
 
 
 class TestFrontierBias:
@@ -51,25 +51,33 @@ class TestFrontierBias:
         multiple_dea.fit(
             house_data[["Fee", "House"]].values, house_data[["Income"]].values
         )
-        assert all([r.bias <= 0 for r in multiple_dea.result])
+        assert all(r.bias <= 0 for r in multiple_dea.result)
 
     def test_output_oriented_NIRS(self, house_data):
         multiple_dea = MultipleDEA("NIRS", "out")
         multiple_dea.fit(
             house_data[["Fee", "House"]].values, house_data[["Income"]].values
         )
-        assert all([r.bias >= 0 for r in multiple_dea.result])
+        assert all(r.bias >= 0 for r in multiple_dea.result)
 
     def test_input_oriented_NDRS(self, house_data):
         multiple_dea = MultipleDEA("NDRS", "in")
         multiple_dea.fit(
             house_data[["Fee", "House"]].values, house_data[["Income"]].values
         )
-        assert all([r.bias >= 0 for r in multiple_dea.result])
+        assert all(r.bias >= 0 for r in multiple_dea.result)
 
     def test_output_oriented_NDRS(self, house_data):
         multiple_dea = MultipleDEA("NDRS", "out")
         multiple_dea.fit(
             house_data[["Fee", "House"]].values, house_data[["Income"]].values
         )
-        assert all([r.bias <= 0 for r in multiple_dea.result])
+        assert all(r.bias <= 0 for r in multiple_dea.result)
+
+
+def test_group_multiple_results_by_efficiency():
+    model = MultipleDEA("CRS", "in")
+    model.fit(np.array([[1.0], [2.0]]), np.ones((2, 1)))
+    assert [row.id for row in model._dmu(True)] == [0]
+    assert [row.id for row in model._dmu(False)] == [1]
+    np.testing.assert_equal(model._inputs(False), [[2.0]])

@@ -1,33 +1,24 @@
-import abc
+from abc import ABC, abstractmethod
+from typing import Optional, Sequence
+
+from Pyfrontier.domain.result import BaseResult
 
 
-class BaseSolver(object, metaclass=abc.ABCMeta):
-    def __init__(self, orient: str, frontier: str, DMUs):
-        """AI is creating summary for __init__
-
-        Args:
-            orient (str): [description]
-            frontier (str): [description]
-            DMUs ([type]): [description]
-        """
-        self.orient = orient
-        self.DMUs = DMUs
-        self.frontier = frontier
-        self.u_c_index = 100
-
-    @abc.abstractmethod
-    def apply(self) -> list:
-        pass
-
-    @abc.abstractmethod
-    def _solve_problem(self, o: int) -> dict:
-        pass
-
+class SolverTools:
     def _dict_to_list(self, _dict: dict) -> list:
-        return [_dict[k] for k in _dict]
+        return list(_dict.values())
 
-    def _rounder(self, v: float) -> float:
-        # 6 decimal places provides good balance between precision and numerical stability
-        # Higher precision (e.g., 10) can preserve numerical noise from solver
-        self._sign_figs = 6
-        return round(v, self._sign_figs)
+    def _rounder(self, v: Optional[float]) -> float:
+        if v is None:
+            raise RuntimeError("Solver did not return a numeric value")
+        return round(v, 6)
+
+
+class BaseSolver(SolverTools, ABC):
+    @abstractmethod
+    def apply(self) -> Sequence[BaseResult]:
+        pass
+
+    @abstractmethod
+    def _solve_problem(self, o: int) -> BaseResult:
+        pass

@@ -1,6 +1,19 @@
 repos:
-  - repo: https://github.com/ambv/black
-    rev: 24.3.0
+  - repo: local
     hooks:
-      - id: black
-        language_version: python3
+      - id: ruff-check
+        name: Ruff lint
+        entry: uv run --locked --group quality ruff check
+        language: system
+        files: ^(src|tests)/.*\.py$
+      - id: ruff-format
+        name: Ruff format
+        entry: uv run --locked --group quality ruff format --check
+        language: system
+        files: ^(src|tests)/.*\.py$
+      - id: ty
+        name: ty check
+        entry: uv run --locked --group quality ty check --output-format concise
+        language: system
+        pass_filenames: false
+        files: ^((src|tests)/.*\.py|pyproject\.toml|uv\.lock)$

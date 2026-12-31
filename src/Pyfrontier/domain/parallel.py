@@ -1,19 +1,18 @@
-from typing import List
-
-from dataclasses import dataclass
 import multiprocessing
+from dataclasses import dataclass
+from typing import Callable, Generic, List, TypeVar
 
-from Pyfrontier.domain.result import BaseResult
+T = TypeVar("T")
 
 
 @dataclass
 class NumberOfJobs:
     _n_jobs: int = 1
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         self._minimum_job_validation()
 
-    def _minimum_job_validation(self):
+    def _minimum_job_validation(self) -> None:
         if self._n_jobs < 1:
             raise ValueError("The number of parallel jobs must >= 1.")
         self._n_jobs = min(self._n_jobs, multiprocessing.cpu_count())
@@ -24,11 +23,11 @@ class NumberOfJobs:
 
 
 @dataclass
-class MultiProcessor:
-    _solver_function: callable
+class MultiProcessor(Generic[T]):
+    _solver_function: Callable[[int], T]
     _n_dmus: int
 
-    def solve(self, n_jobs: int) -> List[BaseResult]:
+    def solve(self, n_jobs: int) -> List[T]:
         if n_jobs <= 1:
             return [self._solver_function(j) for j in range(self._n_dmus)]
         else:

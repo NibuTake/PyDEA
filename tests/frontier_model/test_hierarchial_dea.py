@@ -15,3 +15,6 @@ def test_can_work_hierarchal_model():
     h_dea = HierarchalDEA(EnvelopDEA("CRS", "in", n_jobs=2))
 
     h_dea.fit(df[["input_1", "input_2"]].to_numpy(), df[["output"]].to_numpy())
+    ids = [r.dmu.id for group in h_dea.result for r in group]
+    assert all(pd.api.types.is_scalar(i) for i in ids)
+    assert sorted(ids) == list(range(len(df)))

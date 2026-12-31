@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Optional, Union
 
 import numpy as np
 
@@ -20,7 +20,7 @@ class AdditiveDEA(BaseDataEnvelopmentAnalysis):
         n_jobs (int, optional): The number of parallel jobs to solve DMU programming.
     """
 
-    def __init__(self, frontier: FrontierType, n_jobs: int = 1):
+    def __init__(self, frontier: FrontierType, n_jobs: int = 1) -> None:
         self.frontier = Frontier(frontier).value
         self.DMUs: Optional[DMUSet] = None
         self._result: List[AdditiveResult] = []
@@ -30,24 +30,28 @@ class AdditiveDEA(BaseDataEnvelopmentAnalysis):
         self,
         inputs: np.ndarray,
         outputs: np.ndarray,
-        x_weight: np.ndarray = np.array([]),
-        y_weight: np.ndarray = np.array([]),
-        index: np.ndarray = np.nan,
+        x_weight: Optional[np.ndarray] = None,
+        y_weight: Optional[np.ndarray] = None,
+        index: Union[np.ndarray, float] = np.nan,
         labels: Optional[np.ndarray] = None,
-    ):
+    ) -> None:
         """Fit additive model.
 
         Args:
             inputs (np.ndarray): Inputs of DMUs.
             outputs (np.ndarray): Outputs of DMUs.
-            x_weight (np.ndarray, optional): [description]. Defaults to np.array([]).
-            y_weight (np.ndarray, optional): [description]. Defaults to np.array([]).
+            x_weight (np.ndarray, optional): [description]. Defaults to uniform weights.
+            y_weight (np.ndarray, optional): [description]. Defaults to uniform weights.
             index (np.ndarray, optional): This is ID to identify the DMU. The default is generated as a sequential number.
             labels (np.ndarray, optional): String labels for DMUs. Defaults to None.
         """
         self.DMUs = DMUSet(inputs, outputs, index, labels=labels)
         solver = AdditiveSolver(
-            self.frontier, self.DMUs, x_weight, y_weight, n_jobs=self.n_jobs
+            self.frontier,
+            self.DMUs,
+            np.array([]) if x_weight is None else x_weight,
+            np.array([]) if y_weight is None else y_weight,
+            n_jobs=self.n_jobs,
         )
         self._result = solver.apply()
 
@@ -59,3 +63,7 @@ class AdditiveDEA(BaseDataEnvelopmentAnalysis):
             List[AdditiveResult]: [description]
         """
         return self._result
+
+    @property
+    def results(self) -> List[AdditiveResult]:
+        return self.result

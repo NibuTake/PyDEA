@@ -2,9 +2,14 @@ from typing import List, Literal, Union
 
 import pulp
 
-from Pyfrontier.domain import AssuranceRegion, DMUSet, MultipleResult, FrontierType
+from Pyfrontier.domain import (
+    AssuranceRegion,
+    DMUSet,
+    FrontierType,
+    MultipleResult,
+    MultiProcessor,
+)
 from Pyfrontier.domain.dmu import DMU
-from Pyfrontier.domain import MultiProcessor
 from Pyfrontier.solver._base import BaseSolver
 from Pyfrontier.solver._models import Bias
 
@@ -26,7 +31,7 @@ class MultipleSolver(BaseSolver):
         assurance_region: List[AssuranceRegion],
         bound: float = 0.0,
         n_jobs: int = 1,
-    ):
+    ) -> None:
         self.orient = orient
         self.DMUs = DMUs
         self.frontier = frontier
@@ -93,6 +98,8 @@ class MultipleSolver(BaseSolver):
 
         problem.solve(pulp.PULP_CBC_CMD(msg=1, gapRel=1e-10, options=["revised"]))
 
+        if problem.objective is None:
+            raise RuntimeError("Missing multiplier objective")
         return MultipleResult(
             score=self._rounder(problem.objective.value()),
             id=o,

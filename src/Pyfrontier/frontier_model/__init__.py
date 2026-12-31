@@ -7,12 +7,12 @@ from Pyfrontier.frontier_model._sbm_dea import SBMDEA
 from Pyfrontier.frontier_model._super import super_efficiency
 
 __all__ = [
-    "EnvelopDEA",
-    "MultipleDEA",
-    "AdditiveDEA",
-    "HierarchalDEA",
-    "DirectionalDEA",
-    "SBMDEA",
     "FDH",
+    "SBMDEA",
+    "AdditiveDEA",
+    "DirectionalDEA",
+    "EnvelopDEA",
+    "HierarchalDEA",
+    "MultipleDEA",
     "super_efficiency",
 ]

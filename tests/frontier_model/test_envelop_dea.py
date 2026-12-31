@@ -1,7 +1,7 @@
 import time
 
-import pandas as pd
 import numpy as np
+import pandas as pd
 
 from Pyfrontier.frontier_model import EnvelopDEA
 
@@ -28,8 +28,8 @@ def test_parallel_can_work(sample_data):
     parallel_time = round(time.time() - start_time)
     parallel_result = np.asarray([r.score for r in parallel_dea.result])
 
-    print("default mode time consumed: {}s".format(default_time))
-    print("parallel mode time consumed: {}s".format(parallel_time))
+    print(f"default mode time consumed: {default_time}s")
+    print(f"parallel mode time consumed: {parallel_time}s")
 
     assert bool(np.all(np.equal(default_result, parallel_result)))
 
@@ -105,7 +105,9 @@ class TestEnvelopeFrontierVirtualDmu:
 
         # All virtual DMUs should be efficient (score = 1.0)
         for r in dea_virtual.result:
-            assert r.score == 1.0, f"Virtual DMU {r.id} has score {r.score}, expected 1.0"
+            assert r.score == 1.0, (
+                f"Virtual DMU {r.id} has score {r.score}, expected 1.0"
+            )
 
     def test_virtual_dmu_output_oriented_VRS(self, sample_data):
         """Virtual DMUs should all have efficiency score = 1 (output-oriented VRS)."""
@@ -123,7 +125,9 @@ class TestEnvelopeFrontierVirtualDmu:
 
         # All virtual DMUs should be efficient (score = 1.0)
         for r in dea_virtual.result:
-            assert r.score == 1.0, f"Virtual DMU {r.id} has score {r.score}, expected 1.0"
+            assert r.score == 1.0, (
+                f"Virtual DMU {r.id} has score {r.score}, expected 1.0"
+            )
 
     def test_virtual_dmu_input_oriented_CRS(self, house_data):
         """Virtual DMUs should all have efficiency score ≈ 1 (input-oriented CRS)."""
@@ -143,8 +147,10 @@ class TestEnvelopeFrontierVirtualDmu:
         # Using tolerance to account for floating-point rounding errors
         for r in dea_virtual.result:
             np.testing.assert_almost_equal(
-                r.score, 1.0, decimal=5,
-                err_msg=f"Virtual DMU {r.id} has score {r.score}, expected ≈1.0"
+                r.score,
+                1.0,
+                decimal=5,
+                err_msg=f"Virtual DMU {r.id} has score {r.score}, expected ≈1.0",
             )
 
     def test_virtual_dmu_output_oriented_CRS(self, house_data):
@@ -165,6 +171,8 @@ class TestEnvelopeFrontierVirtualDmu:
         # Using tolerance to account for floating-point rounding errors
         for r in dea_virtual.result:
             np.testing.assert_almost_equal(
-                r.score, 1.0, decimal=5,
-                err_msg=f"Virtual DMU {r.id} has score {r.score}, expected ≈1.0"
+                r.score,
+                1.0,
+                decimal=5,
+                err_msg=f"Virtual DMU {r.id} has score {r.score}, expected ≈1.0",
             )

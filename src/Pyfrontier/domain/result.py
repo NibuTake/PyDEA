@@ -36,7 +36,7 @@ class EnvelopResult(BaseResult):
     orientation: Literal["in", "out"]
     label: Optional[str] = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         pass
 
     @property
@@ -106,7 +106,7 @@ class MultipleResult(BaseResult):
     bias: float
     label: Optional[str] = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         pass
 
     @property

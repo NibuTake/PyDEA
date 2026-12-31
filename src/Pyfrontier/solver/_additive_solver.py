@@ -1,10 +1,16 @@
-from typing import List, Literal, Optional
+from typing import List
 
 import numpy as np
 import pulp
 
-from Pyfrontier.domain import DMU, AdditiveResult, DMUSet, SlackWeight, FrontierType
-from Pyfrontier.domain import MultiProcessor
+from Pyfrontier.domain import (
+    DMU,
+    AdditiveResult,
+    DMUSet,
+    FrontierType,
+    MultiProcessor,
+    SlackWeight,
+)
 from Pyfrontier.solver._base import BaseSolver
 
 

@@ -1,13 +1,15 @@
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import numpy as np
+from numpy.typing import ArrayLike
 
-from Pyfrontier.domain import DMUSet, DirectionalResult, Frontier, FrontierType
+from Pyfrontier.domain import DirectionalResult, DMUSet, Frontier, FrontierType
 from Pyfrontier.domain.parallel import NumberOfJobs
+from Pyfrontier.frontier_model._data import row_index, row_labels
 from Pyfrontier.solver._directional_solver import DirectionalSolver
 
 
-def _matrix(values, name):
+def _matrix(values: ArrayLike, name: str) -> np.ndarray:
     data = np.asarray(values, dtype=float)
     if data.ndim != 2 or not data.size:
         raise ValueError(f"{name} must be a nonempty 2D matrix")
@@ -16,7 +18,7 @@ def _matrix(values, name):
     return data
 
 
-def _direction(values, shape, name):
+def _direction(values: ArrayLike, shape: Tuple[int, ...], name: str) -> np.ndarray:
     direction = np.asarray(values, dtype=float)
     if direction.shape == (shape[1],):
         direction = np.broadcast_to(direction, shape)
@@ -38,7 +40,7 @@ class DirectionalDEA:
         n_jobs: Number of worker processes.
     """
 
-    def __init__(self, frontier: FrontierType = "VRS", n_jobs: int = 1):
+    def __init__(self, frontier: FrontierType = "VRS", n_jobs: int = 1) -> None:
         self.frontier = Frontier(frontier).value
         self.n_jobs = NumberOfJobs(n_jobs).value
         self.DMUs: Optional[DMUSet] = None
@@ -46,12 +48,12 @@ class DirectionalDEA:
 
     def fit(
         self,
-        inputs: np.ndarray,
-        outputs: np.ndarray,
-        gx: np.ndarray,
-        gy: np.ndarray,
-        index: np.ndarray = np.nan,
-        labels: Optional[np.ndarray] = None,
+        inputs: ArrayLike,
+        outputs: ArrayLike,
+        gx: ArrayLike,
+        gy: ArrayLike,
+        index: ArrayLike = np.nan,
+        labels: Optional[ArrayLike] = None,
     ) -> None:
         """Evaluate every row relative to all rows, including itself.
 
@@ -73,14 +75,12 @@ class DirectionalDEA:
         gy = _direction(gy, y.shape, "gy")
         if not (gx.any(axis=1) | gy.any(axis=1)).all():
             raise ValueError("Each DMU needs a nonzero direction")
-        if not (isinstance(index, (float, np.floating)) and np.isnan(index)):
-            index = np.asarray(index)
-            if index.shape != (len(x),) or not np.issubdtype(index.dtype, np.integer):
-                raise ValueError("index must contain one integer per DMU")
-        if labels is not None and np.shape(labels) != (len(x),):
-            raise ValueError("labels must contain one label per DMU")
-
-        units = DMUSet(x.copy(), y.copy(), index, labels=labels)
+        units = DMUSet(
+            x.copy(),
+            y.copy(),
+            row_index(index, len(x)),
+            labels=row_labels(labels, len(x)),
+        )
         solver = DirectionalSolver(self.frontier, units, gx, gy, self.n_jobs)
         self._result = solver.apply()
         self.DMUs = units

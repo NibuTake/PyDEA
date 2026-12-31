@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Union
 
 import numpy as np
 
@@ -7,11 +7,16 @@ from Pyfrontier.frontier_model import EnvelopDEA
 
 
 class HierarchalDEA:
-    def __init__(self, dea_model: EnvelopDEA):
+    def __init__(self, dea_model: EnvelopDEA) -> None:
         self.dea = dea_model
         self.result: List[List[BaseResult]] = []
 
-    def fit(self, inputs: np.ndarray, outputs: np.ndarray, index=np.nan):
+    def fit(
+        self,
+        inputs: np.ndarray,
+        outputs: np.ndarray,
+        index: Union[np.ndarray, float] = np.nan,
+    ) -> None:
         while True:
             self.dea.fit(inputs, outputs, index)
             self.result.append([r for r in self.dea.result if r.score == 1])

@@ -1,6 +1,7 @@
 from typing import List, Literal, Optional
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 from Pyfrontier.domain import DMU, DMUSet, EnvelopResult
 from Pyfrontier.frontier_model._data import positive_units
@@ -17,7 +18,7 @@ class FDH:
         orient: "in" to contract inputs or "out" to expand outputs.
     """
 
-    def __init__(self, orient: Literal["in", "out"] = "in"):
+    def __init__(self, orient: Literal["in", "out"] = "in") -> None:
         if orient not in ("in", "out"):
             raise ValueError("orient must be 'in' or 'out'")
         self.orient = orient
@@ -26,10 +27,10 @@ class FDH:
 
     def fit(
         self,
-        inputs: np.ndarray,
-        outputs: np.ndarray,
-        index: Optional[np.ndarray] = None,
-        labels: Optional[np.ndarray] = None,
+        inputs: ArrayLike,
+        outputs: ArrayLike,
+        index: Optional[ArrayLike] = None,
+        labels: Optional[ArrayLike] = None,
     ) -> None:
         """Evaluate rows of strictly positive finite input and output matrices.
 
@@ -52,7 +53,7 @@ class FDH:
         x, y = units.inputs[i], units.outputs[i]
         # Self-reference makes any peer worse in even one dimension unnecessary.
         feasible = (units.inputs <= x).all(axis=1) & (units.outputs >= y).all(axis=1)
-        peers = order[feasible[order]]
+        peers = order[np.asarray(feasible)[order]]
         if self.orient == "in":
             scores = (units.inputs[peers] / x).max(axis=1)
             best = scores.argmin()
