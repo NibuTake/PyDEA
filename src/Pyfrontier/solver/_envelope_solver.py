@@ -1,12 +1,10 @@
-from typing import List, Literal, Tuple, Union
+from typing import List, Literal, Optional, Tuple, Union
 
 import numpy as np
 import pulp
 
-
-from Pyfrontier.domain import DMU, DMUSet, EnvelopResult, FrontierType
-from Pyfrontier.domain import MultiProcessor
-from Pyfrontier.solver._base import BaseSolver
+from Pyfrontier.domain import DMU, DMUSet, EnvelopResult, FrontierType, MultiProcessor
+from Pyfrontier.solver._base import BaseSolver, SolverTools
 
 
 class EnvelopeSolver(BaseSolver):
@@ -23,14 +21,16 @@ class EnvelopeSolver(BaseSolver):
         orient: Literal["in", "out"],
         frontier: FrontierType,
         DMUs: DMUSet,
-        uncontrollable_index: List[int] = [],
+        uncontrollable_index: Optional[List[int]] = None,
         is_super_efficiency: bool = False,
         n_jobs: int = 1,
-    ):
+    ) -> None:
         self.orient = orient
         self.DMUs = DMUs
         self.frontier = frontier
-        self._uncontrollable_index = uncontrollable_index
+        self._uncontrollable_index = (
+            [] if uncontrollable_index is None else uncontrollable_index
+        )
         self._is_super_efficiency = is_super_efficiency
         self.n_jobs = n_jobs
 
@@ -52,7 +52,7 @@ class EnvelopeSolver(BaseSolver):
         if self._is_super_efficiency:
             return [i for i in range(self.DMUs.N) if i != o]
         else:
-            return [i for i in range(self.DMUs.N)]
+            return list(range(self.DMUs.N))
 
     def _define_input_orient_problem(
         self, o: int, lambda_N: list, theta: pulp.LpVariable
@@ -88,7 +88,6 @@ class EnvelopeSolver(BaseSolver):
 
         # X
         for i in range(self.DMUs.m):
-
             problem += (
                 pulp.lpDot(lambda_N, self.DMUs.inputs[self._index_of_dmu(o), i])
                 <= 1 * self.DMUs.inputs[o, i]
@@ -134,7 +133,7 @@ class EnvelopeSolver(BaseSolver):
 
         if status != pulp.LpStatusOptimal:
             raise RuntimeError(f"Envelope DEA for row {o}: {pulp.LpStatus[status]}")
-        score = self._rounder(problem.objective.value())
+        score = self._rounder(theta.value())
         sx, sy = self._optimize_slack(score, o)
 
         return EnvelopResult(
@@ -163,24 +162,26 @@ class EnvelopeSolver(BaseSolver):
         return slack_solver.apply(o, theta)
 
 
-class SlackSolver(BaseSolver):
+class SlackSolver(SolverTools):
     def __init__(
         self,
         orient: str,
         frontier: FrontierType,
         DMUs: DMUSet,
         uncontrollable_index: list,
-    ):
+    ) -> None:
         self.orient = orient
         self.frontier = frontier
         self.DMUs = DMUs
-        self._uncontrollable_index = uncontrollable_index
+        self._uncontrollable_index = (
+            [] if uncontrollable_index is None else uncontrollable_index
+        )
 
     def apply(self, o: int, theta: float) -> Tuple[list, list]:
         slack_result = self._solve_problem(o, theta)
         return slack_result["sx"], slack_result["sy"]
 
-    def _redefine_theta(self, i: int, theta) -> tuple:
+    def _redefine_theta(self, i: int, theta: float) -> float:
         if i in self._uncontrollable_index:
             return 1
         else:

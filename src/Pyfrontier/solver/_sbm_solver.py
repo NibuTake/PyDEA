@@ -10,7 +10,7 @@ from Pyfrontier.solver._base import BaseSolver
 class SBMSolver(BaseSolver):
     """Charnes-Cooper formulation with slacks relative to each evaluated unit."""
 
-    def __init__(self, frontier: FrontierType, DMUs: DMUSet, n_jobs: int):
+    def __init__(self, frontier: FrontierType, DMUs: DMUSet, n_jobs: int) -> None:
         self.frontier = frontier
         self.DMUs = DMUs
         self.n_jobs = n_jobs

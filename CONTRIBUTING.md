@@ -45,13 +45,26 @@ If you make a pull request, please follow the guidelines below:
 uv sync --all-groups
 ```
 
-### Code style
-We use black and flake8. These are executed when committing by pre-commit.
+### Lint, format and check types
+
+Ruff and ty cover all Python modules under `src/` and `tests/`. CI runs
+these checks on Python 3.12. For a local change, pass the affected paths
+to each command to get file and line diagnostics first. Run the full
+checks before opening a pull request.
 
 ```bash
-# Install pre-commit hooks
-uv run pre-commit install
+uv run --locked --group quality ruff check
+uv run --locked --group quality ruff format --check
+uv run --locked --group quality ty check --output-format concise
+uv run --locked --group quality pre-commit install
 ```
+
+Use `ruff check --fix` for safe fixes and `ruff format` to apply formatting.
+Review the diff before committing. Source functions require annotations.
+Tests are type-checked, with annotations optional for test functions and
+fixtures. For intentional invalid inputs, restrict any necessary exception
+to the expected diagnostic on that line. Run pytest as well. Numerical
+results, reference sets and solver status need behavioral tests.
 
 ### Unit tests
 

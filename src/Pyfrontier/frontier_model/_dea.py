@@ -1,4 +1,4 @@
-from typing import List, Literal, Optional
+from typing import List, Literal, Optional, Union
 
 import numpy as np
 
@@ -6,9 +6,9 @@ from Pyfrontier.domain import (
     AssuranceRegion,
     DMUSet,
     EnvelopResult,
-    MultipleResult,
     Frontier,
     FrontierType,
+    MultipleResult,
 )
 from Pyfrontier.domain.dmu import BooleanInput
 from Pyfrontier.domain.parallel import NumberOfJobs
@@ -36,7 +36,7 @@ class EnvelopDEA(BaseDataEnvelopmentAnalysis):
         orient: Literal["in", "out"],
         super_efficiency: bool = False,
         n_jobs: int = 1,
-    ):
+    ) -> None:
         self.frontier = Frontier(frontier).value
         self.orient = orient
         self.super_efficiency = BooleanInput(super_efficiency).value
@@ -48,10 +48,10 @@ class EnvelopDEA(BaseDataEnvelopmentAnalysis):
         self,
         inputs: np.ndarray,
         outputs: np.ndarray,
-        index: np.ndarray = np.nan,
-        uncontrollable_index: List[int] = [],
+        index: Union[np.ndarray, float] = np.nan,
+        uncontrollable_index: Optional[List[int]] = None,
         labels: Optional[np.ndarray] = None,
-    ):
+    ) -> None:
         """Fit envelop model.
 
         Args:
@@ -63,14 +63,16 @@ class EnvelopDEA(BaseDataEnvelopmentAnalysis):
         """
         # Define data.
         self.DMUs = DMUSet(inputs, outputs, index, labels=labels)
-        self._uncontrollable_index = uncontrollable_index
+        self._uncontrollable_index = (
+            [] if uncontrollable_index is None else uncontrollable_index
+        )
 
         # call solver.
         solver = EnvelopeSolver(
             self.orient,
             self.frontier,
             self.DMUs,
-            uncontrollable_index,
+            self._uncontrollable_index,
             is_super_efficiency=self.super_efficiency,
             n_jobs=self.n_jobs,
         )
@@ -104,7 +106,7 @@ class MultipleDEA(BaseDataEnvelopmentAnalysis):
         frontier: FrontierType,
         orient: Literal["in", "out"],
         n_jobs: int = 1,
-    ):
+    ) -> None:
         self.frontier = Frontier(frontier).value
         self.orient = orient
         self.DMUs = None
@@ -116,9 +118,9 @@ class MultipleDEA(BaseDataEnvelopmentAnalysis):
         self,
         inputs: np.ndarray,
         outputs: np.ndarray,
-        index: np.ndarray = np.nan,
+        index: Union[np.ndarray, float] = np.nan,
         labels: Optional[np.ndarray] = None,
-    ):
+    ) -> None:
         """Fit multiplier model.
 
         Args:
@@ -156,8 +158,9 @@ class MultipleDEA(BaseDataEnvelopmentAnalysis):
         Returns:
             List[float]: Each values are always less than 1
         """
+        n = self._units.N
         matrix = self._cross_efficiency_matrix()
-        return [self._get_cross_efficiency(i, matrix) for i in range(self.DMUs.N)]
+        return [self._get_cross_efficiency(i, matrix) for i in range(n)]
 
     def _cross_efficiency_matrix(self) -> np.ndarray:
         cross_matrix_list = []
@@ -180,7 +183,7 @@ class MultipleDEA(BaseDataEnvelopmentAnalysis):
         index_b: int,
         coefficient: float,
         operator: Literal["<=", ">="],
-    ):
+    ) -> None:
         """Add additional constrains in the form of ratio multiplier bound.
         - x_a/x_b =< coefficient
         - coefficient <= x_a/x_b
@@ -196,16 +199,16 @@ class MultipleDEA(BaseDataEnvelopmentAnalysis):
             AssuranceRegion(type, index_a, index_b, coefficient, operator)
         )
 
-    def _dmu(self, is_eff: bool = True):
-        return [r for r in self.result if r.is_eff is is_eff]
+    def _dmu(self, is_eff: bool = True) -> List[MultipleResult]:
+        return [r for r in self.result if r.is_efficient == is_eff]
 
-    def _inputs(self, is_eff: bool):
+    def _inputs(self, is_eff: bool) -> np.ndarray:
         ids = [r.id for r in self._dmu(is_eff)]
-        return self.DMUs.inputs[ids]
+        return self._units.inputs[ids]
 
-    def _outputs(self, is_eff: bool):
+    def _outputs(self, is_eff: bool) -> np.ndarray:
         ids = [r.id for r in self._dmu(is_eff)]
-        return self.DMUs.outputs[ids]
+        return self._units.outputs[ids]
 
-    def _index(self, is_eff: bool):
+    def _index(self, is_eff: bool) -> np.ndarray:
         return np.vstack([r.dmu.id for r in self._dmu(is_eff)])

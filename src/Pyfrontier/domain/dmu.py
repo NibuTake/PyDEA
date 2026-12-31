@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, Union
 
 import numpy as np
 
@@ -18,24 +18,24 @@ class DMUSet:
 
     inputs: np.ndarray
     outputs: np.ndarray
-    index: np.ndarray = np.nan
+    index: Union[np.ndarray, float] = np.nan
     labels: Optional[np.ndarray] = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         self._set_dimension()
         # TODO: validation
 
-    def _set_dimension(self):
+    def _set_dimension(self) -> None:
         self._N = self.inputs.shape[0]
         self._m = self.inputs.shape[1]
         self._s = self.outputs.shape[1]
 
-    def get_id(self, o: int):
+    def get_id(self, o: int) -> int:
         # 'self.index is np.nan' sometimes cause bug: 'TypeError: 'float' object is not subscriptable'
         if np.all(np.isnan(self.index)):
             return o
         else:
-            return self.index[o]
+            return np.asarray(self.index)[o]
 
     def get_label(self, o: int) -> Optional[str]:
         """Get label for DMU at position o."""
@@ -44,15 +44,15 @@ class DMUSet:
         return self.labels[o]
 
     @property
-    def N(self):
+    def N(self) -> int:
         return self._N
 
     @property
-    def m(self):
+    def m(self) -> int:
         return self._m
 
     @property
-    def s(self):
+    def s(self) -> int:
         return self._s
 
 
@@ -61,5 +61,5 @@ class BooleanInput:
     _value: bool
 
     @property
-    def value(self):
+    def value(self) -> bool:
         return bool(self._value)

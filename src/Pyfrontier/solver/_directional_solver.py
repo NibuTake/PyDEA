@@ -5,8 +5,8 @@ import pulp
 
 from Pyfrontier.domain import (
     DMU,
-    DMUSet,
     DirectionalResult,
+    DMUSet,
     FrontierType,
     MultiProcessor,
 )
@@ -21,7 +21,7 @@ class DirectionalSolver(BaseSolver):
         gx: np.ndarray,
         gy: np.ndarray,
         n_jobs: int,
-    ):
+    ) -> None:
         self.frontier = frontier
         self.DMUs = DMUs
         self.gx = gx

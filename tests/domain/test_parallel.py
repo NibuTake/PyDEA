@@ -1,4 +1,5 @@
 import pytest
+
 from Pyfrontier.domain.parallel import MultiProcessor, NumberOfJobs
 
 

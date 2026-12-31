@@ -1,6 +1,7 @@
 from typing import List, Optional
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 from Pyfrontier.domain import DMUSet, Frontier, FrontierType, SBMResult
 from Pyfrontier.domain.parallel import NumberOfJobs
@@ -20,7 +21,7 @@ class SBMDEA:
         n_jobs: Number of worker processes.
     """
 
-    def __init__(self, frontier: FrontierType = "VRS", n_jobs: int = 1):
+    def __init__(self, frontier: FrontierType = "VRS", n_jobs: int = 1) -> None:
         self.frontier = Frontier(frontier).value
         self.n_jobs = NumberOfJobs(n_jobs).value
         self.DMUs: Optional[DMUSet] = None
@@ -28,10 +29,10 @@ class SBMDEA:
 
     def fit(
         self,
-        inputs: np.ndarray,
-        outputs: np.ndarray,
-        index: np.ndarray = np.nan,
-        labels: Optional[np.ndarray] = None,
+        inputs: ArrayLike,
+        outputs: ArrayLike,
+        index: ArrayLike = np.nan,
+        labels: Optional[ArrayLike] = None,
     ) -> None:
         """Evaluate each row against the entire data set, including itself.
 

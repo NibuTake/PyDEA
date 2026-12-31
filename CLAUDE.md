@@ -78,15 +78,26 @@ bash build_docs.sh
   - On push to main branch (when docs-related files change)
 - Workflow file: `.github/workflows/deploy-docs.yml`
 
-### Code Quality
-```bash
-# Black formatter runs automatically via pre-commit
-# To run manually:
-black src/ tests/
+### Lint, format and check types
 
-# Install pre-commit hooks
-pre-commit install
+Ruff and ty cover all Python modules under `src/` and `tests/`. CI runs
+these checks on Python 3.12. For a local change, pass the affected paths
+to each command to get file and line diagnostics first. Run the full
+checks before opening a pull request.
+
+```bash
+uv run --locked --group quality ruff check
+uv run --locked --group quality ruff format --check
+uv run --locked --group quality ty check --output-format concise
+uv run --locked --group quality pre-commit install
 ```
+
+Use `ruff check --fix` for safe fixes and `ruff format` to apply formatting.
+Review the diff before committing. Source functions require annotations.
+Tests are type-checked, with annotations optional for test functions and
+fixtures. For intentional invalid inputs, restrict any necessary exception
+to the expected diagnostic on that line. Run pytest as well. Numerical
+results, reference sets and solver status need behavioral tests.
 
 ### Environment Setup
 ```bash
