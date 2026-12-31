@@ -15,6 +15,10 @@ from Pyfrontier.frontier_model._network import LinkedResult, network_analysis
 from Pyfrontier.frontier_model._order_m import OrderMResult, order_m
 from Pyfrontier.frontier_model._sbm_dea import SBMDEA
 from Pyfrontier.frontier_model._super import super_efficiency
+from Pyfrontier.frontier_model._undesirable import (
+    UndesirableResult,
+    undesirable_analysis,
+)
 from Pyfrontier.frontier_model._window import WindowResult, window_analysis
 
 __all__ = [
@@ -30,6 +34,7 @@ __all__ = [
     "MalmquistResult",
     "MultipleDEA",
     "OrderMResult",
+    "UndesirableResult",
     "WindowResult",
     "bootstrap_analysis",
     "conditional_analysis",
@@ -39,5 +44,6 @@ __all__ = [
     "network_analysis",
     "order_m",
     "super_efficiency",
+    "undesirable_analysis",
     "window_analysis",
 ]

@@ -350,6 +350,38 @@ in `conditional_analysis`. Inspect `peers` for small pools and report m.
 See Cazals, Florens and Simar (2002), *Nonparametric frontier estimation:
 a robust approach*.
 
+## Undesirable outputs
+
+Use `undesirable_analysis` when reducing a jointly produced bad output
+can also reduce useful production. This directional distance model uses
+[Kuosmanen's weak disposability formulation](https://doi.org/10.1111/j.1467-8276.2005.00788.x).
+Each peer can scale its two types of outputs down together while retaining
+the inputs. Peers can scale by different amounts.
+
+```python
+from Pyfrontier.frontier_model import undesirable_analysis
+
+rows = undesirable_analysis(
+    inputs=[[1], [1]],
+    good_outputs=[[1], [2]],
+    bad_outputs=[[2], [2]],
+    gx=[0], gy=[0], gb=[1],
+)
+print(rows[0].score, rows[0].bad_target)  # 1.0 (1.0,)
+```
+
+At half activity, the second peer produces one good unit and one bad unit.
+The first peer can therefore halve its bad output while maintaining production.
+
+Supply finite nonnegative 2D data and direction vectors or per-row directions.
+The score is the maximum step along `(-gx, +gy, -gb)`. Input use can be below
+its target and useful production above its target. Bad outputs must match
+their targets exactly. A zero bad output with a positive reduction direction
+therefore forces a zero step. The scale restriction (default VRS) applies
+to the sum of `active` and `inactive` weights. Only active weights produce
+outputs. The model permits an observed peer with clean production and does
+not enforce null jointness.
+
 ## Communication
 
 - [Issues](https://github.com/NibuTake/PyDEA/issues) for bug reports and feature requests.
