@@ -32,6 +32,13 @@ dea.fit(inputs, outputs)
 dea.result
 ```
 
+### Can a coding agent save tokens without losing test quality?
+
+[Run the coding agent example from source](tutorials/src/02_advanced/01_coding_agents.py)
+to compare prompt and completion savings, see why averaging policies can
+hide a quality failure, and select an observed policy for a follow-up trial.
+The example uses synthetic data.
+
 ## Directional distance (available from source)
 
 Use `DirectionalDEA` to measure how far a unit can move in a chosen direction.
