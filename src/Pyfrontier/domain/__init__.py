@@ -5,6 +5,7 @@ from Pyfrontier.domain.result import (
     DirectionalResult,
     EnvelopResult,
     MultipleResult,
+    SBMResult,
 )
 from Pyfrontier.domain.slack_weight import SlackWeight
 from Pyfrontier.domain.parallel import NumberOfJobs, MultiProcessor
@@ -17,6 +18,7 @@ __all__ = [
     "DirectionalResult",
     "EnvelopResult",
     "MultipleResult",
+    "SBMResult",
     "AdditiveResult",
     "AssuranceRegion",
     "SlackWeight",
