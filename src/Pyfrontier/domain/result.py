@@ -143,3 +143,23 @@ class AdditiveResult(BaseResult):
             return False
         else:
             return True
+
+
+@dataclass(frozen=True)
+class DirectionalResult(BaseResult):
+    """Directional distance, reference weights and target along the chosen ray."""
+
+    weights: List[float]
+    gx: np.ndarray
+    gy: np.ndarray
+    label: Optional[str] = None
+
+    @property
+    def virtual_dmu(self) -> DMU:
+        """Target before slacks, which may differ from the weighted peer."""
+        return DMU(
+            input=self.dmu.input - self.score * self.gx,
+            output=self.dmu.output + self.score * self.gy,
+            id=self.dmu.id,
+            label=self.dmu.label,
+        )
