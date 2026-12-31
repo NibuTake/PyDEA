@@ -167,6 +167,25 @@ of one fits each period separately. A width equal to the number of
 periods pools the entire panel. Rows retain the original period and unit
 IDs. Window positions are zero-based and the stop position is exclusive.
 
+## Two-stage network DEA
+
+```python
+from Pyfrontier.frontier_model import network_analysis
+
+x, z, y = [[6], [2], [3]], [[2], [4], [1]], [[2], [1], [3]]
+plan = network_analysis(x, z, y, frontier="CRS")[0]
+print(plan.score, plan.targets[0])  # approximately 1/18 and [2/3]
+```
+
+Stage 0 can use 1/6 of the second row to supply 2/3 intermediate units.
+Stage 1 uses 2/3 of the third row to turn that flow into 2 final units.
+This uses 1/3 of an input unit compared with the observed 6. Holding the
+flow at 2 with `link="fixed"` raises the input factor to 1/6. Fixed flow
+can leave excess output. Each stage has its own returns-to-scale constraint
+(VRS by default). This radial model assumes no other inputs or outputs
+between stages. The plan describes a feasible benchmark under those
+assumptions, not a prediction of the effect of a process change.
+
 ## Communication
 
 - [Issues](https://github.com/NibuTake/PyDEA/issues) for bug reports and feature requests.
