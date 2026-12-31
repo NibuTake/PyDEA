@@ -322,6 +322,34 @@ does not establish the effect of changing the environment.
 This local reference set uses rectangular support, following the conditional
 frontier approach of [Daraio and Simar](https://www.econstor.eu/bitstream/10419/89561/1/499988523.pdf#page=16).
 
+## Order-m partial frontiers
+
+How much does a benchmark depend on one exceptional observation?
+`order_m` averages the best radial factor in **m uniform draws with replacement**
+from the eligible observations. It integrates over the empirical distribution
+exactly, so you can compare several values of m without a random seed.
+
+```python
+from Pyfrontier.frontier_model import order_m
+
+rows = order_m([[1], [3]], [[1], [1]], m=2)
+print(rows[1].peers)  # (0, 1)
+print(rows[1].score)  # 0.5
+```
+
+Three of the four equally likely pairs contain the first row, so the expected
+input factor for the second row is `(3 * 1/3 + 1) / 4`. As m increases, it
+approaches the FDH score of 1/3. With finite m, input scores may exceed one.
+
+Use positive 2D data. Input orientation draws from rows producing at least
+the evaluated outputs in every column. For `orient="out"`, rows must use
+no more of any input, and the expected expansion factor may fall below one.
+Pass both `environment` and `bandwidth` to further restrict the draw pool as
+in `conditional_analysis`. Inspect `peers` for small pools and report m.
+
+See Cazals, Florens and Simar (2002), *Nonparametric frontier estimation:
+a robust approach*.
+
 ## Communication
 
 - [Issues](https://github.com/NibuTake/PyDEA/issues) for bug reports and feature requests.
