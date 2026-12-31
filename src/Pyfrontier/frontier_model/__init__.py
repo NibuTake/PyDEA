@@ -5,6 +5,7 @@ from Pyfrontier.frontier_model._fdh import FDH
 from Pyfrontier.frontier_model._hierarchical_dea import HierarchalDEA
 from Pyfrontier.frontier_model._sbm_dea import SBMDEA
 from Pyfrontier.frontier_model._super import super_efficiency
+from Pyfrontier.frontier_model._window import WindowResult, window_analysis
 
 __all__ = [
     "FDH",
@@ -14,5 +15,7 @@ __all__ = [
     "EnvelopDEA",
     "HierarchalDEA",
     "MultipleDEA",
+    "WindowResult",
     "super_efficiency",
+    "window_analysis",
 ]
