@@ -1,0 +1,78 @@
+from typing import List, Literal, Optional
+
+import numpy as np
+
+from Pyfrontier.domain import DMU, DMUSet, EnvelopResult
+from Pyfrontier.frontier_model._data import positive_units
+
+
+class FDH:
+    """Radial Free Disposal Hull against single observed reference units.
+
+    Input scores are contraction factors (at most one). Output scores
+    are expansion factors (at least one). A score of one can still have
+    slack. Use the result's is_efficient property to check both.
+
+    Args:
+        orient: "in" to contract inputs or "out" to expand outputs.
+    """
+
+    def __init__(self, orient: Literal["in", "out"] = "in"):
+        if orient not in ("in", "out"):
+            raise ValueError("orient must be 'in' or 'out'")
+        self.orient = orient
+        self.DMUs: Optional[DMUSet] = None
+        self.result: List[EnvelopResult] = []
+
+    def fit(
+        self,
+        inputs: np.ndarray,
+        outputs: np.ndarray,
+        index: Optional[np.ndarray] = None,
+        labels: Optional[np.ndarray] = None,
+    ) -> None:
+        """Evaluate rows of strictly positive finite input and output matrices.
+
+        Each observation is eligible as its own peer. Ties favor smaller
+        inputs in column order, then larger outputs in column order, then
+        the earliest row. Each result has one unit weight in original row
+        order. Optional integer IDs and labels identify the evaluated row.
+        """
+        units = positive_units(inputs, outputs, index, labels)
+        order = np.array(
+            sorted(
+                range(units.N),
+                key=lambda j: (tuple(units.inputs[j]), tuple(-units.outputs[j])),
+            )
+        )
+        self.result = [self._evaluate(units, order, i) for i in range(units.N)]
+        self.DMUs = units
+
+    def _evaluate(self, units: DMUSet, order: np.ndarray, i: int) -> EnvelopResult:
+        x, y = units.inputs[i], units.outputs[i]
+        # Self-reference makes any peer worse in even one dimension unnecessary.
+        feasible = (units.inputs <= x).all(axis=1) & (units.outputs >= y).all(axis=1)
+        peers = order[feasible[order]]
+        if self.orient == "in":
+            scores = (units.inputs[peers] / x).max(axis=1)
+            best = scores.argmin()
+            target_x, target_y = scores[best] * x, y
+        else:
+            scores = (units.outputs[peers] / y).min(axis=1)
+            best = scores.argmax()
+            target_x, target_y = x, scores[best] * y
+
+        peer = peers[best]
+        weights = [0.0] * units.N
+        weights[peer] = 1.0
+        label = units.get_label(i)
+        return EnvelopResult(
+            score=float(scores[best]),
+            id=i,
+            dmu=DMU(x, y, units.get_id(i), label),
+            weights=weights,
+            x_slack=np.maximum(0, target_x - units.inputs[peer]).tolist(),
+            y_slack=np.maximum(0, units.outputs[peer] - target_y).tolist(),
+            orientation=self.orient,
+            label=label,
+        )
