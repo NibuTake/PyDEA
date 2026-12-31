@@ -206,6 +206,26 @@ on 2, so each period uses 2. Fixing the stock at 4 with
 single proportional change across all periods with continuity of the
 projected stocks. A rolling window instead changes the peer pool.
 
+## Dynamic network DEA
+
+```python
+from Pyfrontier.frontier_model import dynamic_network_analysis
+
+x = [[[4], [1], [3]], [[4], [3], [1]]]
+y = [[[1], [1], [1]], [[1], [1], [1]]]
+z = [[[4], [1], [3]], [[4], [1], [3]]]
+plan = dynamic_network_analysis(x, y, intermediates=z, final_carry=z[:1])[0]
+print(plan.score, plan.targets)  # 0.5 and three vectors of [2.]
+```
+
+Both stages must agree on the intermediate quantity in each period.
+Here the second-stage stock uses the same coefficients as the flow, so
+continuity there also constrains the first stage. Use `carry` for stocks
+at stage 0, `final_carry` for stocks at stage 1, or supply both. In a
+two-stage model, weights are ordered by period then stage. Targets list
+all intermediate flows first, then the boundaries for each supplied
+stock panel in stage order.
+
 ## Communication
 
 - [Issues](https://github.com/NibuTake/PyDEA/issues) for bug reports and feature requests.
