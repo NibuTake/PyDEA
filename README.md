@@ -233,6 +233,44 @@ two-stage model, weights are ordered by period then stage. Targets list
 all intermediate flows first, then the boundaries for each supplied
 stock panel in stage order.
 
+## Smooth bootstrap for radial input efficiency
+
+```python
+import numpy as np
+from Pyfrontier.frontier_model import bootstrap_analysis
+
+rng = np.random.default_rng(73)
+y = rng.uniform(1, 4, (100, 1))
+x = 2 * y * (1 + rng.exponential(0.25, y.shape))
+rows = bootstrap_analysis(x, y, frontier="CRS", n_resamples=2000, seed=42)
+print(rows[0].score, rows[0].corrected, rows[0].lower, rows[0].upper)
+```
+
+This homogeneous smooth bootstrap follows the approach of
+[Simar and Wilson (1998)](https://doi.org/10.1287/mnsc.44.1.49).
+Use independent units with a common distribution of radial inefficiency
+independent of frontier location. Overlapping windows and repeated runs
+on one task violate independence. Check sensitivity to bandwidth and
+replication count. Bounds are approximate and pointwise.
+
+The implementation smooths reciprocal input scores with a reflected
+Gaussian kernel. Its default bandwidth is 1.06 times the root mean square
+distance from one times the sample size to the power -1/5. Supply
+`bandwidth` to override it. We rescale to preserve the reflected second
+moment, project observations to the estimated frontier and multiply
+their inputs by the smoothed distances. Each original unit is evaluated
+against every pseudo frontier. A replicate may exceed one.
+
+For a numerical check, let the observed score be 1 and the five replicate
+scores be the reciprocals of 1, 0.9, 0.8, 0.7 and 0.6. Subtracting the
+mean reciprocal error gives a corrected distance of 1.2. Inverting gives
+a corrected score of 5/6 and a bias of 1/6. The 10th and 90th percentiles
+of reciprocal error are -0.36 and -0.04 under linear interpolation. The
+80% basic interval on the score scale is [25/34, 25/26]. This small fixture
+checks arithmetic only. General models solve one LP per unit per draw
+plus the original fit. The single-input, single-output CRS case uses a
+closed form.
+
 ## Communication
 
 - [Issues](https://github.com/NibuTake/PyDEA/issues) for bug reports and feature requests.
