@@ -114,6 +114,30 @@ score is the smallest feasible radial multiplier. With `orient="out"`
 the score is the largest feasible output multiplier. The nonzero weight
 locates the observed peer. The projection includes any remaining slacks.
 
+## Super-efficiency rankings (available from source)
+
+```python
+from Pyfrontier.frontier_model import super_efficiency
+
+pairs = super_efficiency([[2], [1], [4]], [[1], [1], [1]])
+print([(r.score, rank) for r, rank in pairs])
+# [(0.5, 2), (2.0, 1), (0.25, 3)]
+```
+
+Each row competes against the other rows only. The second unit can
+double its input before reaching the frontier of its peers. Input
+scores rank from high to low. With `orient="out"` the raw output factor
+ranks from low to high. Equal scores share a rank (1, 1, 3). Results
+stay in input order. Weights omit the evaluated row. Use the rank and
+score for comparison, since the ordinary score-one test does not
+identify super-efficient units.
+
+Use at least two rows of strictly positive, finite data. The default
+is CRS. Under `frontier="VRS"`, excluding an extreme row may leave no
+feasible comparison. A non-optimal solve raises `RuntimeError` with
+the zero-based row and solver status. For unranked results, use
+`EnvelopDEA("CRS", "in", super_efficiency=True)`.
+
 ## Communication
 
 - [Issues](https://github.com/NibuTake/PyDEA/issues) for bug reports and feature requests.

@@ -4,6 +4,7 @@ from Pyfrontier.frontier_model._directional_dea import DirectionalDEA
 from Pyfrontier.frontier_model._fdh import FDH
 from Pyfrontier.frontier_model._hierarchical_dea import HierarchalDEA
 from Pyfrontier.frontier_model._sbm_dea import SBMDEA
+from Pyfrontier.frontier_model._super import super_efficiency
 
 __all__ = [
     "EnvelopDEA",
@@ -13,4 +14,5 @@ __all__ = [
     "DirectionalDEA",
     "SBMDEA",
     "FDH",
+    "super_efficiency",
 ]

@@ -35,6 +35,8 @@ class EnvelopeSolver(BaseSolver):
         self.n_jobs = n_jobs
 
     def apply(self) -> List[EnvelopResult]:
+        if self._is_super_efficiency and self.DMUs.N < 2:
+            raise ValueError("super-efficiency needs at least two rows")
         processor = MultiProcessor(self._solve_problem, self.DMUs.N)
         return processor.solve(self.n_jobs)
 
@@ -126,15 +128,17 @@ class EnvelopeSolver(BaseSolver):
         # Use high-precision solver parameters for better numerical accuracy
         # gapRel: relative gap tolerance for optimality
         # ratioGap: primal-dual gap ratio (1e-12 for very high precision)
-        problem.solve(
+        status = problem.solve(
             pulp.PULP_CBC_CMD(msg=0, gapRel=1e-12, options=["ratio 1e-12"])
         )
 
+        if status != pulp.LpStatusOptimal:
+            raise RuntimeError(f"Envelope DEA for row {o}: {pulp.LpStatus[status]}")
         score = self._rounder(problem.objective.value())
         sx, sy = self._optimize_slack(score, o)
 
         return EnvelopResult(
-            score=self._rounder(problem.objective.value()),
+            score=score,
             id=o,
             dmu=DMU(
                 self.DMUs.inputs[o],
