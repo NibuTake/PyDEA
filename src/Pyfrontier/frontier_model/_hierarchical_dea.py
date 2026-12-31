@@ -27,3 +27,8 @@ class HierarchalDEA:
             inputs = self.dea._get_inputs(False)
             outputs = self.dea._get_outputs(False)
             index = self.dea._get_index(False)
+
+    @property
+    def results(self) -> List[List[BaseResult]]:
+        """Alias for result, consistent with the other fitted models."""
+        return self.result

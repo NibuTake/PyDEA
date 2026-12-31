@@ -81,3 +81,8 @@ class FDH:
             orientation=self.orient,
             label=label,
         )
+
+    @property
+    def results(self) -> List[EnvelopResult]:
+        """Alias for result, consistent with the other fitted models."""
+        return self.result

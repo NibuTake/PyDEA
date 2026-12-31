@@ -89,3 +89,8 @@ class DirectionalDEA:
     def result(self) -> List[DirectionalResult]:
         """Results in the original row order."""
         return self._result
+
+    @property
+    def results(self) -> List[DirectionalResult]:
+        """Alias for result, consistent with the other fitted models."""
+        return self.result
