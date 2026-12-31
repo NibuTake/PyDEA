@@ -297,6 +297,31 @@ with comparable measurement units, workloads and quality criteria.
 See [Statistics Canada, Appendix A](https://publications.gc.ca/Collection/Statcan/11F0027M/11F0027MIE2003010.pdf#page=30)
 for the distance-function decomposition.
 
+## Conditional DEA and FDH
+
+```python
+from Pyfrontier.frontier_model import conditional_analysis
+
+x, y = [[1], [4], [2]], [[1], [1], [1]]
+z = [[0], [5], [5]]
+local = conditional_analysis(x, y, z, bandwidth=0)
+print(local[1].peers, local[1].result.score)  # (1, 2) and 0.5
+pooled = conditional_analysis(x, y, z, bandwidth=5)
+print(pooled[1].result.score)  # 0.25
+```
+
+Each unit is compared with rows within its environmental bandwidth in
+**every** coordinate, including the endpoints. A zero bandwidth requires
+an exact match. A vector sets separate radii in the original units. Use
+`frontier="FDH"` for an observed benchmark or the default VRS to allow
+convex combinations within the neighborhood. Weight k corresponds to
+`peers[k]`. Check several bandwidths and report the neighborhood sizes.
+An isolated observation is efficient by construction. Conditioning alone
+does not establish the effect of changing the environment.
+
+This local reference set uses rectangular support, following the conditional
+frontier approach of [Daraio and Simar](https://www.econstor.eu/bitstream/10419/89561/1/499988523.pdf#page=16).
+
 ## Communication
 
 - [Issues](https://github.com/NibuTake/PyDEA/issues) for bug reports and feature requests.

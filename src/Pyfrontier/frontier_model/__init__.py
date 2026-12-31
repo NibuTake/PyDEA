@@ -1,5 +1,9 @@
 from Pyfrontier.frontier_model._additive_dea import AdditiveDEA
 from Pyfrontier.frontier_model._bootstrap import BootstrapResult, bootstrap_analysis
+from Pyfrontier.frontier_model._conditional import (
+    ConditionalResult,
+    conditional_analysis,
+)
 from Pyfrontier.frontier_model._dea import EnvelopDEA, MultipleDEA
 from Pyfrontier.frontier_model._directional_dea import DirectionalDEA
 from Pyfrontier.frontier_model._dynamic import dynamic_analysis
@@ -17,6 +21,7 @@ __all__ = [
     "SBMDEA",
     "AdditiveDEA",
     "BootstrapResult",
+    "ConditionalResult",
     "DirectionalDEA",
     "EnvelopDEA",
     "HierarchalDEA",
@@ -25,6 +30,7 @@ __all__ = [
     "MultipleDEA",
     "WindowResult",
     "bootstrap_analysis",
+    "conditional_analysis",
     "dynamic_analysis",
     "dynamic_network_analysis",
     "malmquist_index",

@@ -7,6 +7,15 @@ from Pyfrontier.domain import DMU, DMUSet, EnvelopResult
 from Pyfrontier.frontier_model._data import positive_units
 
 
+def _peer_order(units: DMUSet) -> np.ndarray:
+    return np.array(
+        sorted(
+            range(units.N),
+            key=lambda j: (tuple(units.inputs[j]), tuple(-units.outputs[j])),
+        )
+    )
+
+
 class FDH:
     """Radial Free Disposal Hull against single observed reference units.
 
@@ -40,12 +49,7 @@ class FDH:
         order. Optional integer IDs and labels identify the evaluated row.
         """
         units = positive_units(inputs, outputs, index, labels)
-        order = np.array(
-            sorted(
-                range(units.N),
-                key=lambda j: (tuple(units.inputs[j]), tuple(-units.outputs[j])),
-            )
-        )
+        order = _peer_order(units)
         self.result = [self._evaluate(units, order, i) for i in range(units.N)]
         self.DMUs = units
 
