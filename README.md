@@ -32,6 +32,38 @@ dea.fit(inputs, outputs)
 dea.result
 ```
 
+## Directional distance (available from source)
+
+Use `DirectionalDEA` to measure how far a unit can move in a chosen direction.
+For example, reduce prompt tokens while keeping the generation budget and
+the observed number of passed checks fixed at the target.
+
+```python
+import numpy as np
+from Pyfrontier.frontier_model import DirectionalDEA
+
+inputs = np.array([[120, 10], [80, 10], [70, 15]])
+outputs = np.array([[4], [4], [4]])
+model = DirectionalDEA(frontier="VRS")
+model.fit(inputs, outputs, gx=[1, 0], gy=[0])
+first = model.result[0]
+print(first.score)              # 40.0
+print(first.virtual_dmu.input)  # [80. 10.]
+print(first.weights)            # [0.0, 1.0, 0.0]
+```
+
+The score is the maximum nonnegative `beta` with a feasible target
+`(x - beta * gx, y + beta * gy)`. Larger scores mean more room to improve
+in the selected direction. A zero component leaves the corresponding target
+unchanged. The weighted reference can still use less input or produce more
+output than that target. A zero score alone does not rule out slack.
+
+Both directions accept a shared vector or a matrix matching the corresponding
+data. Each row must have a positive component in at least one of the two
+directions. Set `gx=inputs` and `gy=[0]` in this single-output example
+to measure the proportional input reduction instead. The default is VRS.
+CRS, NIRS and NDRS are also supported.
+
 ## Communication
 
 - [Issues](https://github.com/NibuTake/PyDEA/issues) for bug reports and feature requests.
