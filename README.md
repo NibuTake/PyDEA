@@ -186,6 +186,26 @@ can leave excess output. Each stage has its own returns-to-scale constraint
 between stages. The plan describes a feasible benchmark under those
 assumptions, not a prediction of the effect of a process change.
 
+## Dynamic DEA with carry-over
+
+```python
+from Pyfrontier.frontier_model import dynamic_analysis
+
+x = [[[4], [1], [3]], [[4], [3], [1]]]
+y = [[[1], [1], [1]], [[1], [1], [1]]]
+stock = [[[4], [1], [3]]]
+plan = dynamic_analysis(x, y, stock)[0]
+print(plan.score, plan.targets[0])  # 0.5 and [2.]
+```
+
+Evaluated separately, each period can reduce the first unit's input
+from 4 to 1. Those two plans disagree on the stock at the boundary
+(1 versus 3). Under VRS, equal mixes of the last two peers can agree
+on 2, so each period uses 2. Fixing the stock at 4 with
+`boundary="fixed"` rules out any contraction. This model estimates a
+single proportional change across all periods with continuity of the
+projected stocks. A rolling window instead changes the peer pool.
+
 ## Communication
 
 - [Issues](https://github.com/NibuTake/PyDEA/issues) for bug reports and feature requests.
