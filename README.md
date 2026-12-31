@@ -138,6 +138,35 @@ feasible comparison. A non-optimal solve raises `RuntimeError` with
 the zero-based row and solver status. For unranked results, use
 `EnvelopDEA("CRS", "in", super_efficiency=True)`.
 
+## Window analysis (available from source)
+
+How much of a score change comes from a different comparison group?
+Here one unit produces the same output in three periods. Each window
+contains two consecutive periods.
+
+```python
+from Pyfrontier.frontier_model import window_analysis
+
+rows = window_analysis(
+    [[[2]], [[4]], [[1]]],
+    [[[1]], [[1]], [[1]]],
+    width=2,
+    period_ids=["Jan", "Feb", "Mar"],
+    unit_ids=["A"],
+)
+print([(r.start, r.result.score) for r in rows if r.period == "Feb"])
+# [(0, 0.5), (1, 0.25)]
+```
+
+February has the same input in both windows. Its benchmark improves
+from two units of input in January to one in March. The lower score
+reflects a different peer set. The second comparison uses future data.
+
+Use strictly positive arrays shaped (period, unit, feature). A width
+of one fits each period separately. A width equal to the number of
+periods pools the entire panel. Rows retain the original period and unit
+IDs. Window positions are zero-based and the stop position is exclusive.
+
 ## Communication
 
 - [Issues](https://github.com/NibuTake/PyDEA/issues) for bug reports and feature requests.
