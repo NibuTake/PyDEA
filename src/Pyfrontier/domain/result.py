@@ -163,3 +163,27 @@ class DirectionalResult(BaseResult):
             id=self.dmu.id,
             label=self.dmu.label,
         )
+
+
+@dataclass(frozen=True)
+class SBMResult(BaseResult):
+    """Non-oriented SBM score, absolute slacks and unscaled peer weights."""
+
+    x_slack: List[float]
+    y_slack: List[float]
+    weights: List[float]
+    label: Optional[str] = None
+
+    @property
+    def is_efficient(self) -> bool:
+        return abs(self.score - 1.0) <= 1e-7
+
+    @property
+    def virtual_dmu(self) -> DMU:
+        """Projection onto the frontier in the observed unit's original units."""
+        return DMU(
+            input=self.dmu.input - np.asarray(self.x_slack),
+            output=self.dmu.output + np.asarray(self.y_slack),
+            id=self.dmu.id,
+            label=self.dmu.label,
+        )

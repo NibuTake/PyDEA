@@ -64,6 +64,31 @@ directions. Set `gx=inputs` and `gy=[0]` in this single-output example
 to measure the proportional input reduction instead. The default is VRS.
 CRS, NIRS and NDRS are also supported.
 
+## Slacks-based measure (available from source)
+
+Use `SBMDEA` to evaluate input excesses and output shortfalls together.
+For instance, one unit may match its peer on one input and one output
+yet still have room for improvement on the other two dimensions.
+
+```python
+from Pyfrontier.frontier_model import SBMDEA
+
+model = SBMDEA(frontier="VRS")
+model.fit(inputs=[[4, 8], [2, 8]], outputs=[[1, 2], [1, 6]])
+first = model.result[0]
+print(first.score)               # 0.375
+print(first.virtual_dmu.input)   # [2. 8.]
+print(first.virtual_dmu.output)  # [1. 6.]
+```
+
+This is the non-oriented [Tone (2001) model](https://doi.org/10.1016/S0377-2217(99)00407-5)
+for strictly positive data. It minimizes (1 − mean relative input excess)
+divided by (1 + mean relative output shortfall). In this example the means
+are 0.25 and 1, so the score is 0.75 / 2. A score of 1 indicates efficiency.
+Inspect `x_slack` and `y_slack` for the changes in original units and
+`weights` for the peer combination. The default is VRS. CRS, NIRS and
+NDRS are also available.
+
 ## Communication
 
 - [Issues](https://github.com/NibuTake/PyDEA/issues) for bug reports and feature requests.
