@@ -2,11 +2,13 @@ from typing import TYPE_CHECKING, Dict, Tuple
 
 from Pyfrontier.frontier_model import (
     SBMDEA,
+    DirectionalDEA,
     conditional_analysis,
     fdh_paths,
     network_analysis,
     nonradial_network_analysis,
     order_m,
+    undesirable_analysis,
     window_analysis,
 )
 
@@ -28,6 +30,12 @@ if TYPE_CHECKING:
         threshold=0.2
     )
     window.reference_weights(0.0)  # ty: ignore[too-many-positional-arguments]
+    directional = DirectionalDEA().result[0]
+    intensity: Dict[int, float] = directional.reference_weights(threshold=0.2)
+    directional.reference_weights(0.1)  # ty: ignore[too-many-positional-arguments]
+    bad = undesirable_analysis(x, x, x, gx=[0], gy=[0], gb=[1])[0]
+    totals: Dict[int, float] = bad.reference_weights()
+    bad.reference_weights(0.1)  # ty: ignore[too-many-positional-arguments]
     sbm = SBMDEA().result[0]
     sbm_weights: Dict[int, float] = sbm.reference_weights(threshold=0.1)
     sbm.reference_weights(0.0)  # ty: ignore[too-many-positional-arguments]

@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -12,6 +14,8 @@ def test_reduce_one_input_with_a_fixed_output():
     result = model.result[0]
     assert result.score == pytest.approx(40 + 20 / 6)
     assert result.weights == pytest.approx([0, 5 / 6, 1 / 6])
+    assert result.reference_weights() == pytest.approx({1: 5 / 6, 2: 1 / 6})
+    assert result.reference_weights(threshold=0.5) == pytest.approx({1: 5 / 6})
     target = result.virtual_dmu
     assert target.input == pytest.approx([80 - 20 / 6, 9])
     assert target.output == pytest.approx([1])
@@ -25,7 +29,24 @@ def test_target_does_not_include_slacks():
     model.fit([[2], [1]], [[1], [3]], [1], [0])
     result = model.result[0]
     assert result.weights == pytest.approx([0, 1])
+    assert result.reference_weights() == {1: 1.0}
     assert result.virtual_dmu.output == pytest.approx([1])
+
+
+def test_reference_weights_preserve_nonunit_intensities():
+    model = DirectionalDEA("CRS")
+    model.fit([[3], [1], [2]], [[2], [1], [1]], [1], [0])
+    row = model.result[0]
+    selected = row.reference_weights()
+    assert selected == pytest.approx({1: 2.0})
+    selected.clear()
+    assert row.reference_weights() == pytest.approx({1: 2.0})
+    assert row.reference_weights(threshold=row.weights[1]) == {}
+    sparse = replace(row, weights=[0.25, 0.0, 0.75])
+    assert sparse.reference_weights(threshold=0.25) == {2: 0.75}
+    for bad in (-1, np.nan, np.inf, -np.inf):
+        with pytest.raises(ValueError, match="threshold"):
+            row.reference_weights(threshold=bad)
 
 
 def test_simultaneous_change_and_direction_scaling():

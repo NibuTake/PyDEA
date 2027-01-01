@@ -22,7 +22,24 @@ def _mentions(module: ast.Module, names: Set[str]) -> bool:
     )
 
 
-def lookup(files: Dict[str, str], symbols: Sequence[str], tests: Optional[str]) -> str:
+def _dedicated_test(paths: List[str], model: str) -> Optional[str]:
+    """Prefer a single matching test module, e.g. test_sbm_dea for SBMDEA."""
+    target = model.lower().replace("_", "")
+    matches = []
+    for path in paths:
+        name = Path(path).stem[len("test_") :].lower().replace("_", "")
+        if name and target.startswith(name):
+            matches.append(path)
+    return matches[0] if len(matches) == 1 else None
+
+
+def lookup(
+    files: Dict[str, str],
+    symbols: Sequence[str],
+    tests: Optional[str],
+    *,
+    show_test: bool = False,
+) -> str:
     """Find top-level definitions, direct methods and test file paths."""
     wanted = set(symbols)
     references = {tests} if tests else wanted
@@ -55,6 +72,12 @@ def lookup(files: Dict[str, str], symbols: Sequence[str], tests: Optional[str]) 
                         matches.append(_fragment(path, lines, method, name))
     if paths:
         matches.append("Test references:\n" + "\n".join(paths))
+    if show_test and tests:
+        chosen = _dedicated_test(paths, tests)
+        if chosen:
+            matches.append(f"{chosen}:1\n{files[chosen].rstrip()}")
+        else:
+            matches.append(f"No unique test module for {tests}.")
     return "\n\n".join(matches)
 
 
@@ -62,14 +85,21 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("symbols", nargs="+", help="Exact unqualified Python names")
     parser.add_argument("--tests", help="Look for this name in tests instead")
+    parser.add_argument(
+        "--show-test",
+        action="store_true",
+        help="Include the dedicated test module if its name is unambiguous",
+    )
     args = parser.parse_args()
+    if args.show_test and not args.tests:
+        parser.error("--show-test requires --tests")
     root = Path(__file__).resolve().parents[1]
     files = {
         p.relative_to(root).as_posix(): p.read_text(encoding="utf-8-sig")
         for folder in ("src/Pyfrontier", "tests")
         for p in (root / folder).rglob("*.py")
     }
-    print(lookup(files, args.symbols, args.tests))
+    print(lookup(files, args.symbols, args.tests, show_test=args.show_test))
 
 
 if __name__ == "__main__":

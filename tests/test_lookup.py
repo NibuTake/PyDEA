@@ -47,3 +47,41 @@ def test_lookup_for_window_result_from_another_directory(tmp_path):
     assert "LinkedResult.reference_weights" in answer
     assert "tests/frontier_model/test_window.py" in answer
     assert "tests/frontier_model/test_sbm_dea.py" not in answer
+
+
+def test_named_test_source_is_opt_in_and_requires_one_match():
+    lookup = runpy.run_path(str(TOOL))["lookup"]
+    files = {
+        "tests/test_peer_dea.py": "def test_peer(): PeerDEA()\n",
+        "tests/test_misc.py": "def test_misc(): PeerDEA()\n",
+        "tests/test_peers.py": "def test_unrelated(): Other()\n",
+    }
+    assert "def test_peer" not in lookup(files, [], "PeerDEA")
+    result = lookup(files, [], "PeerDEA", show_test=True)
+    assert "tests/test_peer_dea.py:1\ndef test_peer()" in result
+    assert "tests/test_misc.py" in result and "def test_misc" not in result
+    assert "test_unrelated" not in result
+    files["tests/test_peer.py"] = "def test_overlap(): PeerDEA()\n"
+    ambiguous = lookup(files, [], "PeerDEA", show_test=True)
+    assert "No unique test module" in ambiguous
+    assert "def test_" not in ambiguous
+    assert "No unique test module" in lookup(files, [], "Unknown", show_test=True)
+
+
+def test_show_model_test_from_cli():
+    result = subprocess.check_output(
+        [
+            sys.executable,
+            str(TOOL),
+            "DirectionalResult",
+            "active_weights",
+            "--tests",
+            "DirectionalDEA",
+            "--show-test",
+        ],
+        text=True,
+    )
+    assert "class DirectionalResult" in result
+    assert "def active_weights" in result
+    assert "test_directional_dea.py:1" in result
+    assert "def test_reduce_one_input_with_a_fixed_output" in result
