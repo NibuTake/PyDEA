@@ -1,6 +1,4 @@
-import sys
-
-sys.path.append("./Pyfrontier")
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -18,8 +16,4 @@ def sample_data():
 
 @pytest.fixture
 def house_data():
-    import os
-
-    print(os.getcwd())
-    df = pd.read_csv("./tests/data/houses.csv")
-    return df
+    return pd.read_csv(Path(__file__).resolve().parent / "data" / "houses.csv")
