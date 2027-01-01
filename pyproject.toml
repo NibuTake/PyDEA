@@ -27,6 +27,9 @@ classifiers = [
 dependencies = [
     "numpy>=1.21",
     "pulp>=2.6.0",
+    # PuLP 4, for Python 3.12 and later, ships no solver. PuLP 3 ships only an
+    # x86_64 CBC for macOS, which needs Rosetta.
+    "highspy>=1.7.2; python_version >= '3.12' or (sys_platform == 'darwin' and platform_machine == 'arm64')",
 ]
 
 [project.urls]

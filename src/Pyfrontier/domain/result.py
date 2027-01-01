@@ -1,6 +1,6 @@
 import abc
 from dataclasses import dataclass
-from typing import Dict, List, Literal, Optional
+from typing import Dict, List, Literal, Optional, Tuple
 
 import numpy as np
 
@@ -26,6 +26,7 @@ class EnvelopResult(BaseResult):
     - y_slack:
     - orientation: "in" for input-oriented, "out" for output-oriented
     - label: optional string identifier
+    - uncontrollable_index: columns on the oriented side that the score leaves alone
     """
 
     score: float
@@ -36,6 +37,7 @@ class EnvelopResult(BaseResult):
     y_slack: List[float]
     orientation: Literal["in", "out"]
     label: Optional[str] = None
+    uncontrollable_index: Tuple[int, ...] = ()
 
     def __post_init__(self) -> None:
         pass
@@ -80,15 +82,20 @@ class EnvelopResult(BaseResult):
             - projected_input = original_input - input_slack
             - projected_output = score * original_output + output_slack
 
+        Uncontrollable columns use 1 in place of the score.
+
         Returns:
             DMU: A new DMU object with projected input and output values
         """
+        oriented = self.dmu.input if self.orientation == "in" else self.dmu.output
+        level = np.full(len(oriented), float(self.score))
+        level[list(self.uncontrollable_index)] = 1.0
         if self.orientation == "in":
-            projected_input = self.score * self.dmu.input - np.array(self.x_slack)
+            projected_input = level * self.dmu.input - np.array(self.x_slack)
             projected_output = self.dmu.output + np.array(self.y_slack)
         else:  # "out"
             projected_input = self.dmu.input - np.array(self.x_slack)
-            projected_output = self.score * self.dmu.output + np.array(self.y_slack)
+            projected_output = level * self.dmu.output + np.array(self.y_slack)
 
         return DMU(
             input=projected_input,

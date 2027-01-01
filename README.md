@@ -18,6 +18,13 @@ This module is provided by [PyPI](https://pypi.org/project/Pyfrontier/).
 pip install Pyfrontier
 ```
 
+Linear programs are solved with the CBC bundled with PuLP 3, or with HiGHS
+where there is none that runs: PuLP 4, which pip installs on Python 3.12
+and later, and Apple Silicon without Rosetta.
+Weights and slacks can differ between the two when the optimum is not
+unique, and scores in their last digits. With CBC, `is_efficient` can be
+wrong when values in a column span several orders of magnitude.
+
 ## Tutorial
 
 Each row is a unit. Both units produce one unit of output, but the first

@@ -7,6 +7,8 @@ from numpy.typing import ArrayLike
 from Pyfrontier.domain import Frontier, FrontierType
 from Pyfrontier.domain._weights import active_weights
 from Pyfrontier.frontier_model._directional_dea import _direction, _matrix
+from Pyfrontier.solver._base import _column_scale
+from Pyfrontier.solver._lp import add_variable, add_variables, require_optimal, solve
 
 
 @dataclass(frozen=True)
@@ -77,26 +79,30 @@ def undesirable_analysis(
     rows: List[UndesirableResult] = []
     for i in range(n):
         lp = pulp.LpProblem(f"abatement_{i}", pulp.LpMaximize)
-        beta = pulp.LpVariable("beta", lowBound=0)
-        active = [pulp.LpVariable(f"a_{j}", lowBound=0) for j in range(n)]
-        inactive = [pulp.LpVariable(f"d_{j}", lowBound=0) for j in range(n)]
+        beta = add_variable(lp, "beta")
+        active = add_variables(lp, "a", range(n))
+        inactive = add_variables(lp, "d", range(n))
         total = [a + d for a, d in zip(active, inactive)]
         lp += beta
-        for k in range(x.shape[1]):
-            lp += pulp.lpDot(total, x[:, k]) <= x[i, k] - beta * dx[i, k]
-        for k in range(y.shape[1]):
-            lp += pulp.lpDot(active, y[:, k]) >= y[i, k] + beta * dy[i, k]
-        for k in range(b.shape[1]):
-            lp += pulp.lpDot(active, b[:, k]) == b[i, k] - beta * db[i, k]
+        for k, unit in enumerate(_column_scale(x)):
+            lp += pulp.lpDot(total, x[:, k] / unit) <= (
+                x[i, k] / unit - beta * (dx[i, k] / unit)
+            )
+        for k, unit in enumerate(_column_scale(y)):
+            lp += pulp.lpDot(active, y[:, k] / unit) >= (
+                y[i, k] / unit + beta * (dy[i, k] / unit)
+            )
+        for k, unit in enumerate(_column_scale(b)):
+            lp += pulp.lpDot(active, b[:, k] / unit) == (
+                b[i, k] / unit - beta * (db[i, k] / unit)
+            )
         if frontier == "VRS":
             lp += pulp.lpSum(total) == 1
         elif frontier == "NIRS":
             lp += pulp.lpSum(total) <= 1
         elif frontier == "NDRS":
             lp += pulp.lpSum(total) >= 1
-        status = lp.solve(pulp.PULP_CBC_CMD(msg=False))
-        if status != pulp.LpStatusOptimal:
-            raise RuntimeError(f"Undesirable DEA for row {i}: {pulp.LpStatus[status]}")
+        require_optimal(solve(lp), "Undesirable DEA", i)
         score = max(0.0, beta.value())
         rows.append(
             UndesirableResult(

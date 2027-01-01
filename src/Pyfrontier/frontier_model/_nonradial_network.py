@@ -7,6 +7,7 @@ from numpy.typing import ArrayLike
 from Pyfrontier.domain.network_link import Link
 from Pyfrontier.domain.network_savings import NetworkSavings as NetworkSavings
 from Pyfrontier.solver._links import _balance_links
+from Pyfrontier.solver._lp import add_variables, require_optimal, solve
 
 
 def _matrix(values: ArrayLike, name: str) -> np.ndarray:
@@ -60,9 +61,7 @@ def nonradial_network_analysis(
         raise ValueError("all matrices must have the same number of rows")
     flows = [Link(s, s + 1, v, False) for s, v in enumerate(z)]
     problem = pulp.LpProblem("network_savings", pulp.LpMinimize)
-    peers = [
-        [pulp.LpVariable(f"w_{s}_{j}", lowBound=0) for j in range(n)] for s in range(k)
-    ]
+    peers = [add_variables(problem, f"w_{s}", range(n)) for s in range(k)]
     for s, weights in enumerate(peers):
         problem += pulp.lpSum(weights) == 1
         scale = x[:, s].max()
@@ -81,11 +80,7 @@ def nonradial_network_analysis(
         problem.setObjective(
             pulp.lpSum(pulp.lpDot(peers[s], x[:, s] / scale) for s in stages)
         )
-        status = problem.solve(pulp.PULP_CBC_CMD(msg=False))
-        if status != pulp.LpStatusOptimal:
-            raise RuntimeError(
-                f"Network savings for row {row}: {pulp.LpStatus[status]}"
-            )
+        require_optimal(solve(problem), "Network savings", row)
         w = np.array([[v.value() for v in ws] for ws in peers], dtype=float)
         if not np.isfinite(w).all():
             raise RuntimeError(f"Invalid network solution for row {row}")

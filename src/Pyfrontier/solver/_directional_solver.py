@@ -10,7 +10,8 @@ from Pyfrontier.domain import (
     FrontierType,
     MultiProcessor,
 )
-from Pyfrontier.solver._base import BaseSolver
+from Pyfrontier.solver._base import BaseSolver, _column_scale
+from Pyfrontier.solver._lp import add_variable, add_variables, require_optimal, solve
 
 
 class DirectionalSolver(BaseSolver):
@@ -34,17 +35,16 @@ class DirectionalSolver(BaseSolver):
     def _solve_problem(self, o: int) -> DirectionalResult:
         units = self.DMUs
         problem = pulp.LpProblem(f"directional_{o}", pulp.LpMaximize)
-        beta = pulp.LpVariable("beta", lowBound=0)
-        weights = [pulp.LpVariable(f"lambda_{j}", lowBound=0) for j in range(units.N)]
+        beta = add_variable(problem, "beta")
+        weights = add_variables(problem, "lambda", range(units.N))
         problem += beta
+        x_scale, y_scale = _column_scale(units.inputs), _column_scale(units.outputs)
+        x, gx = units.inputs / x_scale, self.gx[o] / x_scale
+        y, gy = units.outputs / y_scale, self.gy[o] / y_scale
         for j in range(units.m):
-            problem += pulp.lpDot(weights, units.inputs[:, j]) <= (
-                units.inputs[o, j] - beta * self.gx[o, j]
-            )
+            problem += pulp.lpDot(weights, x[:, j]) <= x[o, j] - beta * gx[j]
         for j in range(units.s):
-            problem += pulp.lpDot(weights, units.outputs[:, j]) >= (
-                units.outputs[o, j] + beta * self.gy[o, j]
-            )
+            problem += pulp.lpDot(weights, y[:, j]) >= y[o, j] + beta * gy[j]
 
         if self.frontier == "VRS":
             problem += pulp.lpSum(weights) == 1
@@ -53,9 +53,7 @@ class DirectionalSolver(BaseSolver):
         elif self.frontier == "NDRS":
             problem += pulp.lpSum(weights) >= 1
 
-        status = problem.solve(pulp.PULP_CBC_CMD(msg=False))
-        if status != pulp.LpStatusOptimal:
-            raise RuntimeError(f"Directional DEA for row {o}: {pulp.LpStatus[status]}")
+        require_optimal(solve(problem), "Directional DEA", o)
 
         label = units.get_label(o)
         return DirectionalResult(

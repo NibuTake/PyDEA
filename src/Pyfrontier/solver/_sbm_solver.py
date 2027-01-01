@@ -5,6 +5,7 @@ import pulp
 
 from Pyfrontier.domain import DMU, DMUSet, FrontierType, MultiProcessor, SBMResult
 from Pyfrontier.solver._base import BaseSolver
+from Pyfrontier.solver._lp import add_variable, add_variables, require_optimal, solve
 
 
 class SBMSolver(BaseSolver):
@@ -22,10 +23,10 @@ class SBMSolver(BaseSolver):
         units = self.DMUs
         x, y = units.inputs[o], units.outputs[o]
         problem = pulp.LpProblem(f"sbm_{o}", pulp.LpMinimize)
-        t = pulp.LpVariable("t", lowBound=0)
-        peers = [pulp.LpVariable(f"peer_{j}", lowBound=0) for j in range(units.N)]
-        sx = [pulp.LpVariable(f"sx_{j}", lowBound=0) for j in range(units.m)]
-        sy = [pulp.LpVariable(f"sy_{j}", lowBound=0) for j in range(units.s)]
+        t = add_variable(problem, "t")
+        peers = add_variables(problem, "peer", range(units.N))
+        sx = add_variables(problem, "sx", range(units.m))
+        sy = add_variables(problem, "sy", range(units.s))
 
         problem += t - pulp.lpSum(sx) / units.m
         problem += t + pulp.lpSum(sy) / units.s == 1
@@ -41,9 +42,7 @@ class SBMSolver(BaseSolver):
         elif self.frontier == "NDRS":
             problem += pulp.lpSum(peers) >= t
 
-        status = problem.solve(pulp.PULP_CBC_CMD(msg=False))
-        if status != pulp.LpStatusOptimal:
-            raise RuntimeError(f"SBM for row {o}: {pulp.LpStatus[status]}")
+        require_optimal(solve(problem), "SBM", o)
         scale = t.value()
         if scale is None or not np.isfinite(scale) or scale <= 0:
             raise RuntimeError(f"Invalid SBM scale for row {o}")

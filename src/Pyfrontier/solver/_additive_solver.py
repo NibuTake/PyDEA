@@ -11,7 +11,8 @@ from Pyfrontier.domain import (
     MultiProcessor,
     SlackWeight,
 )
-from Pyfrontier.solver._base import BaseSolver
+from Pyfrontier.solver._base import BaseSolver, _own_scale, _without_noise
+from Pyfrontier.solver._lp import add_variables, coefficients, require_optimal, solve
 
 
 class AdditiveSolver(BaseSolver):
@@ -27,6 +28,8 @@ class AdditiveSolver(BaseSolver):
         self.y_weight = y_weight
         self.frontier = frontier
         self.DMUs = DMUs
+        self._x = coefficients(DMUs.inputs)
+        self._y = coefficients(DMUs.outputs)
         self.n_jobs = n_jobs
 
     def apply(self) -> List[AdditiveResult]:
@@ -34,58 +37,38 @@ class AdditiveSolver(BaseSolver):
         return processor.solve(self.n_jobs)
 
     def _define_problem(
-        self, o: int, lambda_N: list, sx: list, sy: list
-    ) -> pulp.LpProblem:
+        self, problem: pulp.LpProblem, o: int, lambda_N: list, sx: list, sy: list
+    ) -> None:
         x_weight = SlackWeight(self.x_weight, self.DMUs.m)
         y_weight = SlackWeight(self.y_weight, self.DMUs.s)
 
-        problem = pulp.LpProblem("additive" + str(o), pulp.LpMaximize)
         problem += np.sum(np.array(sx) * x_weight.value) + np.sum(
             np.array(sy) * y_weight.value
         )
 
         # X
         for i in range(self.DMUs.m):
-            problem += (
-                pulp.lpDot(lambda_N, self.DMUs.inputs[:, i]) + sx[i]
-                <= self.DMUs.inputs[o, i]
-            )
+            problem += pulp.lpDot(lambda_N, self._x[:, i]) + sx[i] <= self._x[o, i]
 
         # Y
         for r in range(self.DMUs.s):
-            problem += (
-                pulp.lpDot(lambda_N, self.DMUs.outputs[:, r]) - sy[r]
-                >= self.DMUs.outputs[o, r]
-            )
+            problem += pulp.lpDot(lambda_N, self._y[:, r]) - sy[r] >= self._y[o, r]
 
         if self.frontier == "VRS":
-            problem += np.sum(lambda_N) == 1
+            problem += pulp.lpSum(lambda_N) == 1
         elif self.frontier == "NDRS":
-            problem += np.sum(lambda_N) >= 1
+            problem += pulp.lpSum(lambda_N) >= 1
         elif self.frontier == "NIRS":
-            problem += np.sum(lambda_N) <= 1
-
-        return problem
+            problem += pulp.lpSum(lambda_N) <= 1
 
     def _solve_problem(self, o: int) -> AdditiveResult:
-        # Define variables.
-        sx = self._dict_to_list(
-            pulp.LpVariable.dicts(
-                "sx", range(self.DMUs.m), lowBound=0, cat="Continuous"
-            )
-        )
-        sy = self._dict_to_list(
-            pulp.LpVariable.dicts(
-                "sy", range(self.DMUs.s), lowBound=0, cat="Continuous"
-            )
-        )
-        lambda_N = self._dict_to_list(
-            pulp.LpVariable.dicts(
-                "Lambda", range(self.DMUs.N), lowBound=0, cat="Continuous"
-            )
-        )
-        problem = self._define_problem(o, lambda_N, sx, sy)
-        problem.solve(pulp.PULP_CBC_CMD(msg=1, gapRel=1e-10, options=["revised"]))
+        problem = pulp.LpProblem("additive" + str(o), pulp.LpMaximize)
+        sx = add_variables(problem, "sx", range(self.DMUs.m))
+        sy = add_variables(problem, "sy", range(self.DMUs.s))
+        lambda_N = add_variables(problem, "Lambda", range(self.DMUs.N))
+        self._define_problem(problem, o, lambda_N, sx, sy)
+        status = solve(problem, msg=True, gap=1e-10, cbc_options=["revised"])
+        require_optimal(status, "Additive DEA", o)
 
         return AdditiveResult(
             score=np.nan,
@@ -96,8 +79,12 @@ class AdditiveSolver(BaseSolver):
                 self.DMUs.get_id(o),
                 self.DMUs.get_label(o),
             ),
-            x_slack=[self._rounder(i.value()) for i in sx],
-            y_slack=[self._rounder(r.value()) for r in sy],
+            x_slack=_without_noise(
+                [self._rounder(i.value()) for i in sx], _own_scale(self._x, o)
+            ),
+            y_slack=_without_noise(
+                [self._rounder(r.value()) for r in sy], _own_scale(self._y, o)
+            ),
             weights=[self._rounder(n.value()) for n in lambda_N],
             label=self.DMUs.get_label(o),
         )

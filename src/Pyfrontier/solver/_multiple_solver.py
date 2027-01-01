@@ -1,5 +1,6 @@
 from typing import List, Literal, Union
 
+import numpy as np
 import pulp
 
 from Pyfrontier.domain import (
@@ -10,7 +11,8 @@ from Pyfrontier.domain import (
     MultiProcessor,
 )
 from Pyfrontier.domain.dmu import DMU
-from Pyfrontier.solver._base import BaseSolver
+from Pyfrontier.solver._base import BaseSolver, _column_scale
+from Pyfrontier.solver._lp import add_variable, coefficients, require_optimal, solve
 from Pyfrontier.solver._models import Bias
 
 
@@ -34,6 +36,12 @@ class MultipleSolver(BaseSolver):
     ) -> None:
         self.orient = orient
         self.DMUs = DMUs
+        # Variables are weights times the scale of their column. Weights on large
+        # data would otherwise fall below the solver's tolerances.
+        self._x_scale = _column_scale(DMUs.inputs)
+        self._y_scale = _column_scale(DMUs.outputs)
+        self._x = coefficients(DMUs.inputs) / self._x_scale
+        self._y = coefficients(DMUs.outputs) / self._y_scale
         self.frontier = frontier
         self.assurance_region = assurance_region
         self.bound = bound
@@ -44,59 +52,62 @@ class MultipleSolver(BaseSolver):
         return processor.solve(self.n_jobs)
 
     def _define_input_oriented_problem(
-        self, bias: Union[pulp.LpVariable, int], mu: list, nu: list, o: int
-    ) -> pulp.LpProblem:
-        problem = pulp.LpProblem(
-            self.orient + str(o), pulp.LpMaximize
-        )  # avoid repeated name
-        problem += pulp.lpDot(mu, self.DMUs.outputs[o, :]) + bias
+        self,
+        problem: pulp.LpProblem,
+        bias: Union[pulp.LpVariable, pulp.LpAffineExpression, int],
+        mu: list,
+        nu: list,
+        o: int,
+    ) -> None:
+        problem += pulp.lpDot(mu, self._y[o, :]) + bias
 
         for j in range(self.DMUs.N):
             problem += (
-                pulp.lpDot(mu, self.DMUs.outputs[j, :])
-                - pulp.lpDot(nu, self.DMUs.inputs[j, :])
-                + bias
+                pulp.lpDot(mu, self._y[j, :]) - pulp.lpDot(nu, self._x[j, :]) + bias
                 <= 0
             )
-        problem += pulp.lpDot(nu, self.DMUs.inputs[o, :]) == 1
-
-        return problem
+        problem += pulp.lpDot(nu, self._x[o, :]) == 1
 
     def _define_output_oriented_problem(
-        self, bias: Union[pulp.LpVariable, int], mu: list, nu: list, o: int
-    ) -> pulp.LpProblem:
-        problem = pulp.LpProblem(self.orient, pulp.LpMinimize)
-        problem += pulp.lpDot(nu, self.DMUs.inputs[o, :]) + bias
+        self,
+        problem: pulp.LpProblem,
+        bias: Union[pulp.LpVariable, pulp.LpAffineExpression, int],
+        mu: list,
+        nu: list,
+        o: int,
+    ) -> None:
+        problem += pulp.lpDot(nu, self._x[o, :]) + bias
 
         for j in range(self.DMUs.N):
             problem += (
-                pulp.lpDot(nu, self.DMUs.inputs[j, :])
-                - pulp.lpDot(mu, self.DMUs.outputs[j, :])
-                + bias
+                pulp.lpDot(nu, self._x[j, :]) - pulp.lpDot(mu, self._y[j, :]) + bias
                 >= 0
             )
-        problem += pulp.lpDot(mu, self.DMUs.outputs[o, :]) == 1
-        return problem
+        problem += pulp.lpDot(mu, self._y[o, :]) == 1
 
     def _solve_problem(self, o: int) -> MultipleResult:
-        # Define variables.
-        mu = self._dict_to_list(
-            pulp.LpVariable.dicts("Mu", range(self.DMUs.s), lowBound=self.bound)
+        problem = pulp.LpProblem(
+            self.orient + str(o),
+            pulp.LpMaximize if self.orient == "in" else pulp.LpMinimize,
         )
-        nu = self._dict_to_list(
-            pulp.LpVariable.dicts("Nu", range(self.DMUs.m), lowBound=self.bound)
-        )
-        bias = Bias(self.frontier, self.orient).value
+        mu = [
+            add_variable(problem, f"Mu_{r}", low=self.bound * scale)
+            for r, scale in enumerate(self._y_scale)
+        ]
+        nu = [
+            add_variable(problem, f"Nu_{i}", low=self.bound * scale)
+            for i, scale in enumerate(self._x_scale)
+        ]
+        bias = Bias(self.frontier, self.orient).add_to(problem)
 
-        # Problem.
         if self.orient == "in":
-            problem = self._define_input_oriented_problem(bias, mu, nu, o)
+            self._define_input_oriented_problem(problem, bias, mu, nu, o)
         else:
-            problem = self._define_output_oriented_problem(bias, mu, nu, o)
-
+            self._define_output_oriented_problem(problem, bias, mu, nu, o)
         problem = self._apply_assurance_region(problem, mu, nu)
 
-        problem.solve(pulp.PULP_CBC_CMD(msg=1, gapRel=1e-10, options=["revised"]))
+        status = solve(problem, msg=True, gap=1e-10, cbc_options=["revised"])
+        require_optimal(status, "Multiplier DEA", o)
 
         if problem.objective is None:
             raise RuntimeError("Missing multiplier objective")
@@ -109,11 +120,19 @@ class MultipleSolver(BaseSolver):
                 self.DMUs.get_id(o),
                 self.DMUs.get_label(o),
             ),
-            x_weight=[self._rounder(i.value()) for i in nu],
-            y_weight=[self._rounder(r.value()) for r in mu],
+            x_weight=self._weights(nu, self._x_scale),
+            y_weight=self._weights(mu, self._y_scale),
             bias=self._derive_value_from_bias(bias),
             label=self.DMUs.get_label(o),
         )
+
+    def _weights(self, scaled: List[pulp.LpVariable], scale: np.ndarray) -> List[float]:
+        """Weights in the units of the data, accurate to 1e-6 in weight times scale."""
+        decimals = 6 + np.ceil(np.log10(np.maximum(scale, 1))).astype(int)
+        return [
+            self._rounder(v.value() / float(s), int(d))
+            for v, s, d in zip(scaled, scale, decimals)
+        ]
 
     def _apply_assurance_region(
         self,
@@ -122,28 +141,30 @@ class MultipleSolver(BaseSolver):
         nu: List[pulp.LpVariable],
     ) -> pulp.LpProblem:
         for region in self.assurance_region:
-            problem = self._add_an_assurance_region(problem, mu, nu, region)
+            eta, scale = (
+                (nu, self._x_scale) if region.type == "in" else (mu, self._y_scale)
+            )
+            problem = self._add_an_assurance_region(problem, eta, scale, region)
         return problem
 
     def _add_an_assurance_region(
         self,
         problem: pulp.LpProblem,
-        mu: List[pulp.LpVariable],
-        nu: List[pulp.LpVariable],
+        eta: List[pulp.LpVariable],
+        scale: np.ndarray,
         region: AssuranceRegion,
     ) -> pulp.LpProblem:
-        if region.type == "in":
-            eta = nu
-        else:
-            eta = mu
-
+        a, b = region.index_a, region.index_b
+        coefficient = float(region.coefficient * scale[a] / scale[b])
         if region.operator == "<=":
-            problem += eta[region.index_a] <= region.coefficient * eta[region.index_b]
+            problem += eta[a] <= coefficient * eta[b]
         else:
-            problem += region.coefficient * eta[region.index_b] <= eta[region.index_a]
+            problem += coefficient * eta[b] <= eta[a]
         return problem
 
-    def _derive_value_from_bias(self, bias: Union[pulp.LpVariable, int]) -> float:
+    def _derive_value_from_bias(
+        self, bias: Union[pulp.LpVariable, pulp.LpAffineExpression, int]
+    ) -> float:
         if isinstance(bias, int):
             return 0.0
         else:
