@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import List, Optional, Tuple
+from typing import List, Optional, Tuple, Union
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -18,6 +18,19 @@ class FDHPath:
     id: int
     layer: int
     path: Tuple[int, ...]
+
+    def peer_at(self, layer: Union[int, np.integer]) -> int:
+        """Return the original row position at an absolute layer on this path.
+
+        Layer one is the frontier. The starting layer returns this row's
+        own position. Only integer layers from one to self.layer are valid.
+        """
+        if isinstance(layer, bool) or not isinstance(layer, (int, np.integer)):
+            raise TypeError("layer must be an integer")
+        level = int(layer)
+        if not 1 <= level <= self.layer:
+            raise ValueError(f"layer must be between 1 and {self.layer}")
+        return self.path[self.layer - level]
 
 
 def fdh_paths(

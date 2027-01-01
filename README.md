@@ -143,7 +143,14 @@ from Pyfrontier.frontier_model import fdh_paths
 rows = fdh_paths([[7, 8], [3, 5], [5, 7], [4, 6]], [[1]] * 4)
 print(rows[0].layer)  # 4
 print(rows[0].path)   # (0, 2, 3, 1)
+assert rows[0].peer_at(2) == 3
+assert rows[0].peer_at(1) == 1
 ```
+
+Use `peer_at(layer)` to look up an original row position by absolute
+layer. The starting layer gives the row itself. In the example, row 3
+is the intermediate target at layer 2, and row 1 is the final target.
+Only integer layers from 1 through the starting layer are valid.
 
 Layer one contains all undominated observations, including duplicates.
 Remove it and repeat to form the remaining layers. A radial score of one
