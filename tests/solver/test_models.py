@@ -1,6 +1,7 @@
 import pulp
 import pytest
 
+from Pyfrontier.solver._lp import solve
 from Pyfrontier.solver._models import Bias
 
 
@@ -43,6 +44,10 @@ class TestMultipleBias:
     )
     def test_VRS_bias(self, orient):
         bias = Bias("VRS", orient).value
-        assert isinstance(bias, pulp.LpVariable)
-        assert bias.lowBound is None
-        assert bias.upBound is None
+        for sense, expected in ((pulp.LpMinimize, -7), (pulp.LpMaximize, 7)):
+            problem = pulp.LpProblem("free", sense)
+            problem += bias
+            problem += bias <= 7
+            problem += bias >= -7
+            assert solve(problem) == pulp.LpStatusOptimal
+            assert pulp.value(bias) == pytest.approx(expected)

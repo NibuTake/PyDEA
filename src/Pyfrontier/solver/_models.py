@@ -12,9 +12,13 @@ class Bias:
     orient: Literal["in", "out"]
 
     @property
-    def value(self) -> Union[pulp.LpVariable, int]:
+    def value(self) -> Union[pulp.LpVariable, pulp.LpAffineExpression, int]:
         if self.frontier == "VRS":
-            return pulp.LpVariable("bias")
+            # A free variable leaves no vertex to stop at when the optimal
+            # multipliers are unbounded, and CBC then returns values around 1e10.
+            return pulp.LpVariable("bias_plus", lowBound=0) - pulp.LpVariable(
+                "bias_minus", lowBound=0
+            )
         elif self.frontier == "NDRS":
             return (
                 pulp.LpVariable("bias", lowBound=0)

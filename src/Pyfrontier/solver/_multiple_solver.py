@@ -45,7 +45,11 @@ class MultipleSolver(BaseSolver):
         return processor.solve(self.n_jobs)
 
     def _define_input_oriented_problem(
-        self, bias: Union[pulp.LpVariable, int], mu: list, nu: list, o: int
+        self,
+        bias: Union[pulp.LpVariable, pulp.LpAffineExpression, int],
+        mu: list,
+        nu: list,
+        o: int,
     ) -> pulp.LpProblem:
         problem = pulp.LpProblem(
             self.orient + str(o), pulp.LpMaximize
@@ -64,7 +68,11 @@ class MultipleSolver(BaseSolver):
         return problem
 
     def _define_output_oriented_problem(
-        self, bias: Union[pulp.LpVariable, int], mu: list, nu: list, o: int
+        self,
+        bias: Union[pulp.LpVariable, pulp.LpAffineExpression, int],
+        mu: list,
+        nu: list,
+        o: int,
     ) -> pulp.LpProblem:
         problem = pulp.LpProblem(self.orient, pulp.LpMinimize)
         problem += pulp.lpDot(nu, self.DMUs.inputs[o, :]) + bias
@@ -97,7 +105,8 @@ class MultipleSolver(BaseSolver):
 
         problem = self._apply_assurance_region(problem, mu, nu)
 
-        solve(problem, msg=True, gap=1e-10, cbc_options=["revised"])
+        status = solve(problem, msg=True, gap=1e-10, cbc_options=["revised"])
+        self._require_optimal(status, "Multiplier DEA", o)
 
         if problem.objective is None:
             raise RuntimeError("Missing multiplier objective")
@@ -144,7 +153,9 @@ class MultipleSolver(BaseSolver):
             problem += region.coefficient * eta[region.index_b] <= eta[region.index_a]
         return problem
 
-    def _derive_value_from_bias(self, bias: Union[pulp.LpVariable, int]) -> float:
+    def _derive_value_from_bias(
+        self, bias: Union[pulp.LpVariable, pulp.LpAffineExpression, int]
+    ) -> float:
         if isinstance(bias, int):
             return 0.0
         else:

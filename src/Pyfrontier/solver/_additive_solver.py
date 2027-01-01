@@ -11,7 +11,7 @@ from Pyfrontier.domain import (
     MultiProcessor,
     SlackWeight,
 )
-from Pyfrontier.solver._base import BaseSolver
+from Pyfrontier.solver._base import BaseSolver, _own_scale, _without_noise
 from Pyfrontier.solver._lp import solve
 
 
@@ -86,7 +86,8 @@ class AdditiveSolver(BaseSolver):
             )
         )
         problem = self._define_problem(o, lambda_N, sx, sy)
-        solve(problem, msg=True, gap=1e-10, cbc_options=["revised"])
+        status = solve(problem, msg=True, gap=1e-10, cbc_options=["revised"])
+        self._require_optimal(status, "Additive DEA", o)
 
         return AdditiveResult(
             score=np.nan,
@@ -97,8 +98,12 @@ class AdditiveSolver(BaseSolver):
                 self.DMUs.get_id(o),
                 self.DMUs.get_label(o),
             ),
-            x_slack=[self._rounder(i.value()) for i in sx],
-            y_slack=[self._rounder(r.value()) for r in sy],
+            x_slack=_without_noise(
+                [self._rounder(i.value()) for i in sx], _own_scale(self.DMUs.inputs, o)
+            ),
+            y_slack=_without_noise(
+                [self._rounder(r.value()) for r in sy], _own_scale(self.DMUs.outputs, o)
+            ),
             weights=[self._rounder(n.value()) for n in lambda_N],
             label=self.DMUs.get_label(o),
         )
