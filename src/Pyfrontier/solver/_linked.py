@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from typing import List, Literal, Mapping, Sequence
 
 import numpy as np
@@ -6,14 +5,8 @@ import pulp
 
 from Pyfrontier.domain import Frontier, FrontierType
 from Pyfrontier.domain.linked_result import LinkedResult as LinkedResult
-
-
-@dataclass(frozen=True)
-class Link:
-    source: int
-    target: int
-    values: np.ndarray
-    fixed: bool
+from Pyfrontier.domain.network_link import Link as Link
+from Pyfrontier.solver._links import _balance_links
 
 
 def solve_linked(
@@ -56,17 +49,7 @@ def solve_linked(
                 problem += pulp.lpDot(peers[k], column / column[i]) >= (
                     factor if orient == "out" else 1
                 )
-        for link in links:
-            for column in link.values.T:
-                scale = column.max()
-                if scale == 0:
-                    continue
-                unit = column / scale
-                source = pulp.lpDot(peers[link.source], unit)
-                target = pulp.lpDot(peers[link.target], unit)
-                problem += source == target
-                if link.fixed:
-                    problem += source == float(unit[i])
+        _balance_links(problem, peers, links, i)
 
         status = problem.solve(pulp.PULP_CBC_CMD(msg=False))
         if status != pulp.LpStatusOptimal:

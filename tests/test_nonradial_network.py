@@ -1,0 +1,79 @@
+import numpy as np
+import pytest
+
+from Pyfrontier.frontier_model import NetworkSavings, nonradial_network_analysis
+
+X = np.array([[10, 10], [2, 9], [9, 2]])
+Y = np.ones((3, 1))
+Z = np.array([[1], [0], [2]])
+
+
+@pytest.mark.parametrize("unit", [1e-10, 1, 1e10])
+def test_separate_optima_conflict(unit):
+    r = nonradial_network_analysis(unit * X, [Y, Y], [Z / unit], target=0)
+    assert isinstance(r, NetworkSavings)
+    assert r.id == 0
+    np.testing.assert_allclose(np.array(r.stage_savings) / unit, [8, 8])
+    assert r.total_saving / unit == pytest.approx(9)
+    np.testing.assert_allclose(r.weights.sum(axis=1), 1)
+    assert np.min(r.weights) >= 0
+    np.testing.assert_allclose(r.projected_costs, (r.weights * X.T).sum(axis=1) * unit)
+    assert r.projected_costs.sum() / unit == pytest.approx(11)
+    for w in r.weights:
+        np.testing.assert_allclose(w @ Z, r.targets[0] * unit, atol=1e-7)
+
+
+def test_output_floors_and_cost_caps_across_three_stages():
+    x = [[5, 4, 0], [1, 5, 0], [2, 2, 0]]
+    quality = np.array([[1, 1], [1, 1], [1, 0]])
+    r = nonradial_network_analysis(
+        x, [quality] * 3, [np.hstack([Z * 0, Z]), Z], target=0
+    )
+    assert r.stage_savings == (0, 0, 0)
+    assert r.total_saving == 0
+    r = nonradial_network_analysis(x, [Y] * 3, [Z, Z], target=0)
+    assert r.total_saving == pytest.approx(5)
+    assert r.stage_savings == pytest.approx((11 / 3, 2, 0))
+    assert len(r.targets) == 2
+
+
+def test_free_links_and_zero_costs():
+    z = Z * 0
+    r = nonradial_network_analysis(X, [Y, Y], [z], target=0)
+    assert r.total_saving == 16
+    r = nonradial_network_analysis(X * 0, [z, z], [z], target=np.int64(1))
+    assert r.total_saving == 0
+    np.testing.assert_allclose(r.weights.sum(axis=1), 1)
+
+
+@pytest.mark.parametrize("bad", [-1, np.inf, np.nan])
+@pytest.mark.parametrize("part", ["costs", "outputs", "links"])
+def test_nonnegative_finite(part, bad):
+    args = {"costs": X, "outputs": [Y, Y], "links": [Z]}
+    args[part] = {"costs": X * bad, "outputs": [Y, Y * bad], "links": [Y * bad]}[part]
+    with pytest.raises(ValueError):
+        nonradial_network_analysis(**args, target=0)
+
+
+@pytest.mark.parametrize(
+    "x,y,z",
+    [
+        (X, [Y], [Z]),
+        (X, [Y, Y], []),
+        (Y, [Y], []),
+        (X, [Y, Y[:2]], [Z]),
+        (X, [Y, Y], [Z[:2]]),
+        (X, [Y.ravel(), Y], [Z]),
+        (X, [Y, Y], [[]]),
+        ([], [], []),
+    ],
+)
+def test_shapes(x, y, z):
+    with pytest.raises(ValueError):
+        nonradial_network_analysis(x, y, z, target=0)
+
+
+@pytest.mark.parametrize("bad", [True, np.bool_(False), 0.5, -1, 3])
+def test_target_position(bad):
+    with pytest.raises(IndexError if bad in (-1, 3) else TypeError):
+        nonradial_network_analysis(X, [Y, Y], [Z], target=bad)

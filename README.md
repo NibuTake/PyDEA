@@ -283,6 +283,36 @@ can leave excess output. Each stage has its own returns-to-scale constraint
 between stages. The plan describes a feasible benchmark under those
 assumptions, not a prediction of the effect of a process change.
 
+## Nonradial network savings
+
+```python
+from Pyfrontier.frontier_model import nonradial_network_analysis
+
+costs = [[10, 10], [2, 9], [9, 2]]
+output = [[1], [1], [1]]
+flow = [[1], [0], [2]]
+plan = nonradial_network_analysis(costs, [output, output], [flow], target=0)
+print(plan.stage_savings)  # (8.0, 8.0)
+print(plan.total_saving)   # 9.0
+```
+
+For a serial network with K stages, pass one cost column per stage in a
+common unit, K output matrices and K - 1 intermediate matrices. Use finite
+nonnegative data. Include the target and only the desired reference rows.
+Each stage has its own convex combination of peers (VRS). Each cost is
+capped at its observed level, each output is maintained or increased and
+adjacent projections of every intermediate must match.
+
+The cheapest peer at stage 0 supplies zero flow. The cheapest at stage 1
+requires two units. Each could save eight on its own, but together they
+can save at most nine. The joint optimum maximizes the sum of absolute
+cost reductions. Its `weights`, `targets` and `projected_costs` describe
+one feasible plan. Each stage bound comes from a separate optimization.
+For positive costs this joint objective corresponds to input-oriented
+[Network SBM](https://ideas.repec.org/p/ngi/dpaper/07-08.html) with one
+input per stage and target cost shares as weights under the same constraints.
+Absolute savings also accommodate zero costs.
+
 ## Dynamic DEA with carry-over
 
 ```python
