@@ -2,7 +2,9 @@ from typing import TYPE_CHECKING, Dict, Tuple
 
 from Pyfrontier.frontier_model import (
     SBMDEA,
+    AdditiveDEA,
     DirectionalDEA,
+    EnvelopDEA,
     conditional_analysis,
     fdh_paths,
     malmquist_index,
@@ -35,6 +37,12 @@ if TYPE_CHECKING:
         threshold=0.2
     )
     window.reference_weights(0.0)  # ty: ignore[too-many-positional-arguments]
+    radial = EnvelopDEA("VRS", "in").result[0]
+    radial_weights: Dict[int, float] = radial.reference_weights(threshold=0.2)
+    radial.reference_weights(0.0)  # ty: ignore[too-many-positional-arguments]
+    additive = AdditiveDEA("VRS").result[0]
+    additive_weights: Dict[int, float] = additive.reference_weights()
+    additive.reference_weights(0.0)  # ty: ignore[too-many-positional-arguments]
     directional = DirectionalDEA().result[0]
     intensity: Dict[int, float] = directional.reference_weights(threshold=0.2)
     directional.reference_weights(0.1)  # ty: ignore[too-many-positional-arguments]

@@ -40,6 +40,16 @@ class EnvelopResult(BaseResult):
     def __post_init__(self) -> None:
         pass
 
+    def reference_weights(self, *, threshold: float = 0.0) -> Dict[int, float]:
+        """Return a fresh mapping from local weight positions to intensities.
+
+        Keys are zero-based indices into weights. Super-efficiency omits
+        the evaluated row, so positions after that gap shift down by one.
+        Keep weights strictly above a finite, nonnegative threshold without
+        rescaling. Custom observation IDs and labels do not affect the keys.
+        """
+        return dict(active_weights(self.weights, threshold))
+
     @property
     def is_efficient(self) -> bool:
         if self.score == 1:
@@ -145,6 +155,15 @@ class AdditiveResult(BaseResult):
     y_slack: List[float]
     weights: List[float]
     label: Optional[str] = None
+
+    def reference_weights(self, *, threshold: float = 0.0) -> Dict[int, float]:
+        """Return a fresh mapping from solver row positions to intensities.
+
+        Keys are zero-based and independent of custom IDs and labels.
+        Keep weights strictly above a finite, nonnegative threshold without
+        rescaling.
+        """
+        return dict(active_weights(self.weights, threshold))
 
     @property
     def is_efficient(self) -> bool:
