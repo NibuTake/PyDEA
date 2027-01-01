@@ -107,3 +107,45 @@ def test_invalid_options(kw):
 def test_invalid_data(bad):
     with pytest.raises(ValueError):
         window_analysis(np.ones((2, 2, 1)), bad, 1)
+
+
+@pytest.mark.parametrize(
+    "width,step,starts",
+    [
+        (3, 2, [0, 2, 4]),
+        (3, 3, [0, 3]),
+        (2, np.int64(3), [0, 3, 6]),
+        (1, 7, [0, 7]),
+        (2, np.uint64(2**64 - 1), [0]),
+        (8, 2, [0]),
+    ],
+)
+def test_step_compares_only_complete_windows(width, step, starts):
+    x = np.arange(1, 17).reshape(8, 2, 1)
+    y = np.ones_like(x)
+    dates = list("HGFEABCD")
+    rows = window_analysis(x, y, width, step=step, period_ids=dates, unit_ids=[25, 12])
+    expected = [
+        r
+        for r in window_analysis(x, y, width, period_ids=dates, unit_ids=[25, 12])
+        if r.start in starts
+    ]
+    assert len(rows) == len(expected) == len(starts) * width * 2
+    for row, ref in zip(rows, expected):
+        assert (row.start, row.stop, row.period, row.unit) == (
+            ref.start,
+            ref.stop,
+            ref.period,
+            ref.unit,
+        )
+        assert row.result.id == ref.result.id
+        assert row.result.score == pytest.approx(ref.result.score)
+        assert row.result.weights == pytest.approx(ref.result.weights)
+        assert row.peer_position(width * 2 - 1) == (ref.stop - 1, 1)
+
+
+@pytest.mark.parametrize("step", [0, -1, True, False, np.bool_(True), 2.0, "1", None])
+def test_invalid_step_even_for_one_window(step):
+    x = np.ones((2, 1, 1))
+    with pytest.raises(ValueError, match="step"):
+        window_analysis(x, x, 2, step=step)

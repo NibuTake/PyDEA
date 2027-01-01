@@ -269,6 +269,11 @@ of one fits each period separately. A width equal to the number of
 periods pools the entire panel. Rows retain the original period and unit
 IDs. Window positions are zero-based and the stop position is exclusive.
 
+By default the window advances one period at a time. Set `step=width`
+for non-overlapping blocks. For example, with eight periods, `width=3`
+and `step=3` fit windows starting at 0 and 3. The last two periods
+do not form a full window. A step larger than the width leaves gaps.
+
 ## Two-stage network DEA
 
 ```python

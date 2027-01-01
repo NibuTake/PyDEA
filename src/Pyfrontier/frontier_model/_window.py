@@ -49,6 +49,7 @@ def window_analysis(
     outputs: ArrayLike,
     width: int,
     *,
+    step: int = 1,
     frontier: FrontierType = "CRS",
     orient: Literal["in", "out"] = "in",
     period_ids: Optional[Sequence[Identifier]] = None,
@@ -62,8 +63,11 @@ def window_analysis(
     even when their IDs are not sorted. Width counts observations in time,
     not calendar intervals. IDs default to the original axis positions.
 
+    Step is the positive number of periods between successive starts.
+    Only full windows starting at 0, step, 2 * step, ... are included.
+    A step equal to width gives disjoint windows. Larger steps leave gaps.
     Returns one row per window, period and unit, in that order. For T
-    periods and N units this gives (T - width + 1) * width * N rows.
+    periods and N units this gives ((T - width) // step + 1) * width * N rows.
     Retaining overlapping observations exposes changes in the peer set.
     """
     x = _panel(inputs, "inputs")
@@ -78,6 +82,9 @@ def window_analysis(
     ):
         raise ValueError("width must be an integer between 1 and the period count")
     width = int(width)
+    if isinstance(step, bool) or not isinstance(step, (int, np.integer)) or step < 1:
+        raise ValueError("step must be a positive integer")
+    step = int(step)
     if orient not in ("in", "out"):
         raise ValueError("orient must be 'in' or 'out'")
     dates = _ids(period_ids, periods, "period_ids")
@@ -85,7 +92,7 @@ def window_analysis(
 
     model = EnvelopDEA(frontier, orient, n_jobs=n_jobs)
     rows: List[WindowResult] = []
-    for start in range(periods - width + 1):
+    for start in range(0, periods - width + 1, step):
         stop = start + width
         model.fit(
             x[start:stop].reshape(width * units, -1),
