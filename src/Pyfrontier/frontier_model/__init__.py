@@ -13,6 +13,10 @@ from Pyfrontier.frontier_model._fdh_paths import FDHPath, fdh_paths
 from Pyfrontier.frontier_model._hierarchical_dea import HierarchalDEA
 from Pyfrontier.frontier_model._malmquist import MalmquistResult, malmquist_index
 from Pyfrontier.frontier_model._network import LinkedResult, network_analysis
+from Pyfrontier.frontier_model._nonradial_network import (
+    NetworkSavings,
+    nonradial_network_analysis,
+)
 from Pyfrontier.frontier_model._order_m import OrderMResult, order_m
 from Pyfrontier.frontier_model._sbm_dea import SBMDEA
 from Pyfrontier.frontier_model._super import super_efficiency
@@ -35,6 +39,7 @@ __all__ = [
     "LinkedResult",
     "MalmquistResult",
     "MultipleDEA",
+    "NetworkSavings",
     "OrderMResult",
     "UndesirableResult",
     "WindowResult",
@@ -45,6 +50,7 @@ __all__ = [
     "fdh_paths",
     "malmquist_index",
     "network_analysis",
+    "nonradial_network_analysis",
     "order_m",
     "super_efficiency",
     "undesirable_analysis",

@@ -4,6 +4,7 @@ from Pyfrontier.frontier_model import (
     conditional_analysis,
     fdh_paths,
     network_analysis,
+    nonradial_network_analysis,
     order_m,
     window_analysis,
 )
@@ -23,6 +24,10 @@ if TYPE_CHECKING:
     window = window_analysis([x], [x], 1)[0]
     position: Tuple[int, int] = window.peer_position(0)
     window.peer_position(0.5)  # ty: ignore[invalid-argument-type]
+
+    savings = nonradial_network_analysis([[2, 2], [1, 1]], [x, x], [z], target=0)
+    bound: float = savings.stage_savings[0]
+    nonradial_network_analysis(x, [x, x], [z], 0)  # ty: ignore[too-many-positional-arguments, missing-argument]
 
     plan = network_analysis(x, x, x)[0]
     references: Dict[int, float] = plan.reference_weights(1, threshold=0.0)
