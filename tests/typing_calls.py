@@ -5,6 +5,7 @@ from Pyfrontier.frontier_model import (
     DirectionalDEA,
     conditional_analysis,
     fdh_paths,
+    malmquist_index,
     network_analysis,
     nonradial_network_analysis,
     order_m,
@@ -24,6 +25,10 @@ if TYPE_CHECKING:
     fdh_paths(x, x, max_inputs=[2.0], min_outputs=[1.0])
     path = fdh_paths(x, x, min_outputs=[1.0])[0]
     peer: int = path.peer_at(1)
+
+    change = malmquist_index([x, x], [x, x])[0]
+    shifts: Tuple[float, float] = change.technical_change_factors
+    change.technical_change_factors()  # ty: ignore[not-callable]
 
     window = window_analysis([x], [x], 1)[0]
     panel_weights: Dict[Tuple[int, int], float] = window.reference_weights(

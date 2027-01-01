@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import List, Optional, Sequence
+from typing import List, Optional, Sequence, Tuple
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -27,6 +27,17 @@ class MalmquistResult:
     d01: float
     d10: float
     d11: float
+
+    @property
+    def technical_change_factors(self) -> Tuple[float, float]:
+        """Frontier shifts at the previous and current observations, in order.
+
+        Hold the observation fixed and divide its output distance under the
+        old technology by that under the new technology. The two ratios are
+        d00 / d10 and d01 / d11. Values above one indicate progress at the
+        corresponding observation. Their geometric mean is technical_change.
+        """
+        return self.d00 / self.d10, self.d01 / self.d11
 
 
 def malmquist_index(

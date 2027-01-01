@@ -434,6 +434,24 @@ efficiency rose from 5/10 to 9/12, a factor of 1.5. The frontier moved by
 a factor of 1.2. These factors multiply. A unit can catch up even when
 the frontier retreats.
 
+The frontier can move in opposite directions at different output mixes.
+`technical_change_factors` holds each observation fixed and compares the
+old and new technologies. It returns `(d00 / d10, d01 / d11)` in observation
+order. Their geometric mean is `technical_change`.
+
+```python
+from Pyfrontier.frontier_model import malmquist_index
+
+x = [[[1], [1]], [[1], [1]]]
+y = [[[2, 1], [4, 2]], [[1, 6], [2, 8]]]
+row = malmquist_index(x, y)[0]
+print(row.technical_change_factors)  # approximately (0.5, 4.0)
+```
+
+At the first unit's old output mix, the maximum feasible scale falls
+from 2 to 1. At its new mix, it rises from 1/3 to 4/3. The overall
+technical change factor is about 1.41, despite the local decline.
+
 This output-oriented index assumes constant returns to scale. Each
 period has its own frontier. The four output distances include both
 cross-period comparisons, which may exceed one. The index is the
