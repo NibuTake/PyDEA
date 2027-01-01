@@ -71,6 +71,13 @@ def test_weights_and_target_order(orient, boundary, link):
         link=link,
     )
     for p in plans:
+        for t in range(3):
+            for stage in range(2):
+                node = 2 * t + stage
+                peers = p.reference_weights(node)
+                np.testing.assert_allclose(
+                    [peers.get(i, 0.0) for i in range(3)], p.weights[node], atol=1e-7
+                )
         assert p.weights.shape == (6, 3)
         assert len(p.targets) == 7
         np.testing.assert_allclose(p.weights.sum(axis=1), 1, atol=1e-6)
