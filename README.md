@@ -126,6 +126,34 @@ score is the smallest feasible radial multiplier. With `orient="out"`
 the score is the largest feasible output multiplier. The nonzero weight
 locates the observed peer. The projection includes any remaining slacks.
 
+## Stepwise FDH benchmarks (available from source)
+
+Use `fdh_paths` to choose intermediate targets that occur in the data.
+Each step moves to the next better layer without increasing any input
+or reducing any output. For instance, consider two resource counts per
+task and a constant output.
+
+```python
+from Pyfrontier.frontier_model import fdh_paths
+
+rows = fdh_paths([[7, 8], [3, 5], [5, 7], [4, 6]], [[1]] * 4)
+print(rows[0].layer)  # 4
+print(rows[0].path)   # (0, 2, 3, 1)
+```
+
+Layer one contains all undominated observations, including duplicates.
+Remove it and repeat to form the remaining layers. A radial score of one
+can still leave slack, so layers use strict Pareto dominance. Each step
+selects the dominating row in the immediately better layer with the
+smallest sum of range-normalized absolute changes across inputs and
+outputs. Constant columns contribute zero. Ties favor the earliest row.
+
+Paths use original row positions and include the starting row. Reaching a nearby
+observation's performance through a particular intervention still requires
+independent validation. Use finite, strictly positive matrices and
+comparable tasks. See [stepwise benchmarking in DEA](https://www.mdpi.com/2071-1050/8/7/600)
+for background on intermediate targets.
+
 ## Super-efficiency rankings (available from source)
 
 ```python
