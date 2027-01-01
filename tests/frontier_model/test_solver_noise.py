@@ -3,7 +3,9 @@
 import numpy as np
 import pytest
 
+from Pyfrontier.domain import DMUSet
 from Pyfrontier.frontier_model import SBMDEA, AdditiveDEA, EnvelopDEA, MultipleDEA
+from Pyfrontier.solver._envelope_solver import SlackSolver
 
 
 def sample(seed, n=12, unit=1.0):
@@ -104,3 +106,12 @@ def test_contradictory_assurance_regions_are_reported():
     model.add_assurance_region("in", 1, 0, 2.0, ">=")
     with pytest.raises(RuntimeError, match="row 0"):
         model.fit(*sample(0))
+
+
+@pytest.mark.parametrize("orient, shortfall", [("in", -5e-7), ("out", 5e-7)])
+def test_score_just_short_of_the_frontier_still_has_slacks(orient, shortfall):
+    units = DMUSet(np.array([[2.0, 4.0], [3.0, 2.0]]), np.array([[1.0], [1.0]]))
+    solver = SlackSolver(orient, "VRS", units, [])
+    assert solver.apply(0, 1 + shortfall) == ([0, 0], [0])
+    with pytest.raises(RuntimeError, match="row 0: Infeasible"):
+        solver.apply(0, 1 + 1e5 * shortfall)
