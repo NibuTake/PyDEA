@@ -117,16 +117,24 @@ class MultipleResult(BaseResult):
             return False
 
 
+def _slack_target(dmu: DMU, x_slack: List[float], y_slack: List[float]) -> DMU:
+    return DMU(
+        input=dmu.input - np.asarray(x_slack),
+        output=dmu.output + np.asarray(y_slack),
+        id=dmu.id,
+        label=dmu.label,
+    )
+
+
 @dataclass(frozen=True)
 class AdditiveResult(BaseResult):
-    """
-    - score: efficiency
-    - id:
-    - dmu:
-    - x_slack:
-    - y_slack:
-    - weights: lambda
-    - label: optional string identifier
+    """Additive slacks and peer weights for one observation.
+
+    id is the solver row position. dmu.id and dmu.label identify the
+    original observation, including any custom index and label.
+    x_slack lists input excesses and y_slack lists output shortfalls,
+    both in the original units. The solver leaves score as NaN.
+    The weights are peer intensities in solver row order.
     """
 
     score: float
@@ -143,6 +151,15 @@ class AdditiveResult(BaseResult):
             return False
         else:
             return True
+
+    @property
+    def virtual_dmu(self) -> DMU:
+        """Return a fresh target using the reported slacks.
+
+        Subtract input excesses and add output shortfalls. A zero objective
+        weight can leave improvements in that dimension unreported.
+        """
+        return _slack_target(self.dmu, self.x_slack, self.y_slack)
 
 
 @dataclass(frozen=True)
@@ -181,9 +198,4 @@ class SBMResult(BaseResult):
     @property
     def virtual_dmu(self) -> DMU:
         """Projection onto the frontier in the observed unit's original units."""
-        return DMU(
-            input=self.dmu.input - np.asarray(self.x_slack),
-            output=self.dmu.output + np.asarray(self.y_slack),
-            id=self.dmu.id,
-            label=self.dmu.label,
-        )
+        return _slack_target(self.dmu, self.x_slack, self.y_slack)
