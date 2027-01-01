@@ -18,8 +18,9 @@ This module is provided by [PyPI](https://pypi.org/project/Pyfrontier/).
 pip install Pyfrontier
 ```
 
-Linear programs are solved with the CBC bundled with PuLP 3. Where it does
-not run, such as on Apple Silicon without Rosetta, HiGHS is used instead.
+Linear programs are solved with the CBC bundled with PuLP 3, or with HiGHS
+where there is none that runs: PuLP 4, which pip installs on Python 3.12
+and later, and Apple Silicon without Rosetta.
 Weights can differ between the two when the optimum is not unique, and
 scores and slacks in their last digits.
 

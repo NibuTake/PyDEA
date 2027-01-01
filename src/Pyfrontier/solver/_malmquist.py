@@ -1,7 +1,7 @@
 import numpy as np
 import pulp
 
-from Pyfrontier.solver._lp import solve
+from Pyfrontier.solver._lp import add_variable, add_variables, require_optimal, solve
 
 
 def output_distances(
@@ -14,18 +14,14 @@ def output_distances(
     distances = np.empty(len(x))
     for i, (inputs, outputs) in enumerate(zip(x, y)):
         problem = pulp.LpProblem(f"distance_{i}", pulp.LpMaximize)
-        scale = pulp.LpVariable("scale", lowBound=0)
-        peers = [pulp.LpVariable(f"w_{j}", lowBound=0) for j in range(len(reference_x))]
+        scale = add_variable(problem, "scale")
+        peers = add_variables(problem, "w", range(len(reference_x)))
         problem += scale
         for column in (reference_x / inputs).T:
             problem += pulp.lpDot(peers, column) <= 1
         for column in (reference_y / outputs).T:
             problem += pulp.lpDot(peers, column) >= scale
-        status = solve(problem)
-        if status != pulp.LpStatusOptimal:
-            raise RuntimeError(
-                f"Malmquist distance for row {i}: {pulp.LpStatus[status]}"
-            )
+        require_optimal(solve(problem), "Malmquist distance", i)
         expansion = scale.value()
         if expansion is None or not np.isfinite(expansion) or expansion <= 0:
             raise RuntimeError(f"Invalid output expansion for row {i}")

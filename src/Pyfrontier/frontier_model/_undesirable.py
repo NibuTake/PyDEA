@@ -7,7 +7,7 @@ from numpy.typing import ArrayLike
 from Pyfrontier.domain import Frontier, FrontierType
 from Pyfrontier.domain._weights import active_weights
 from Pyfrontier.frontier_model._directional_dea import _direction, _matrix
-from Pyfrontier.solver._lp import solve
+from Pyfrontier.solver._lp import add_variable, add_variables, require_optimal, solve
 
 
 @dataclass(frozen=True)
@@ -78,9 +78,9 @@ def undesirable_analysis(
     rows: List[UndesirableResult] = []
     for i in range(n):
         lp = pulp.LpProblem(f"abatement_{i}", pulp.LpMaximize)
-        beta = pulp.LpVariable("beta", lowBound=0)
-        active = [pulp.LpVariable(f"a_{j}", lowBound=0) for j in range(n)]
-        inactive = [pulp.LpVariable(f"d_{j}", lowBound=0) for j in range(n)]
+        beta = add_variable(lp, "beta")
+        active = add_variables(lp, "a", range(n))
+        inactive = add_variables(lp, "d", range(n))
         total = [a + d for a, d in zip(active, inactive)]
         lp += beta
         for k in range(x.shape[1]):
@@ -95,9 +95,7 @@ def undesirable_analysis(
             lp += pulp.lpSum(total) <= 1
         elif frontier == "NDRS":
             lp += pulp.lpSum(total) >= 1
-        status = solve(lp)
-        if status != pulp.LpStatusOptimal:
-            raise RuntimeError(f"Undesirable DEA for row {i}: {pulp.LpStatus[status]}")
+        require_optimal(solve(lp), "Undesirable DEA", i)
         score = max(0.0, beta.value())
         rows.append(
             UndesirableResult(

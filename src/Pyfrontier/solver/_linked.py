@@ -7,7 +7,7 @@ from Pyfrontier.domain import Frontier, FrontierType
 from Pyfrontier.domain.linked_result import LinkedResult as LinkedResult
 from Pyfrontier.domain.network_link import Link as Link
 from Pyfrontier.solver._links import _balance_links
-from Pyfrontier.solver._lp import solve
+from Pyfrontier.solver._lp import add_variable, add_variables, require_optimal, solve
 
 
 def solve_linked(
@@ -27,12 +27,9 @@ def solve_linked(
         problem = pulp.LpProblem(
             f"linked_{i}", pulp.LpMinimize if orient == "in" else pulp.LpMaximize
         )
-        factor = pulp.LpVariable("factor", lowBound=0)
+        factor = add_variable(problem, "factor")
         problem += factor
-        peers = [
-            [pulp.LpVariable(f"w_{k}_{j}", lowBound=0) for j in range(n)]
-            for k in range(nodes)
-        ]
+        peers = [add_variables(problem, f"w_{k}", range(n)) for k in range(nodes)]
         for row in peers:
             if frontier == "VRS":
                 problem += pulp.lpSum(row) == 1
@@ -52,9 +49,7 @@ def solve_linked(
                 )
         _balance_links(problem, peers, links, i)
 
-        status = solve(problem)
-        if status != pulp.LpStatusOptimal:
-            raise RuntimeError(f"Linked DEA for row {i}: {pulp.LpStatus[status]}")
+        require_optimal(solve(problem), "Linked DEA", i)
         weights = np.array([[v.value() for v in row] for row in peers], dtype=float)
         score = factor.value()
         if score is None or not np.isfinite(score) or not np.isfinite(weights).all():

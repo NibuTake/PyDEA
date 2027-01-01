@@ -1,6 +1,5 @@
 from typing import List, Literal, Optional, Tuple, Union
 
-import numpy as np
 import pulp
 
 from Pyfrontier.domain import DMU, DMUSet, EnvelopResult, FrontierType, MultiProcessor
@@ -10,7 +9,14 @@ from Pyfrontier.solver._base import (
     _own_scale,
     _without_noise,
 )
-from Pyfrontier.solver._lp import solve
+from Pyfrontier.solver._lp import (
+    INFEASIBLE,
+    add_variable,
+    add_variables,
+    coefficients,
+    require_optimal,
+    solve,
+)
 
 
 class EnvelopeSolver(BaseSolver):
@@ -33,6 +39,8 @@ class EnvelopeSolver(BaseSolver):
     ) -> None:
         self.orient = orient
         self.DMUs = DMUs
+        self._x = coefficients(DMUs.inputs)
+        self._y = coefficients(DMUs.outputs)
         self.frontier = frontier
         self._uncontrollable_index = (
             [] if uncontrollable_index is None else uncontrollable_index
@@ -61,81 +69,78 @@ class EnvelopeSolver(BaseSolver):
             return list(range(self.DMUs.N))
 
     def _define_input_orient_problem(
-        self, o: int, lambda_N: list, theta: pulp.LpVariable
-    ) -> pulp.LpProblem:
-        problem = pulp.LpProblem(
-            self.orient + str(o), pulp.LpMinimize
-        )  # avoid repeated name
+        self,
+        problem: pulp.LpProblem,
+        o: int,
+        lambda_N: list,
+        theta: pulp.LpVariable,
+    ) -> None:
         problem += theta
 
         # X
         for i in range(self.DMUs.m):
             theta_i = self._redefine_theta_i(i, theta)
             problem += (
-                pulp.lpDot(lambda_N, self.DMUs.inputs[self._index_of_dmu(o), i])
-                <= theta_i * self.DMUs.inputs[o, i]
+                pulp.lpDot(lambda_N, self._x[self._index_of_dmu(o), i])
+                <= theta_i * self._x[o, i]
             )
 
         # Y
         for i in range(self.DMUs.s):
             problem += (
-                pulp.lpDot(lambda_N, self.DMUs.outputs[self._index_of_dmu(o), i])
-                >= 1 * self.DMUs.outputs[o, i]
+                pulp.lpDot(lambda_N, self._y[self._index_of_dmu(o), i])
+                >= 1 * self._y[o, i]
             )
-        return problem
 
     def _define_output_orient_problem(
-        self, o: int, lambda_N: list, theta: pulp.LpVariable
-    ) -> pulp.LpProblem:
-        problem = pulp.LpProblem(
-            self.orient + str(o), pulp.LpMaximize
-        )  # avoid repeated name
+        self,
+        problem: pulp.LpProblem,
+        o: int,
+        lambda_N: list,
+        theta: pulp.LpVariable,
+    ) -> None:
         problem += theta
 
         # X
         for i in range(self.DMUs.m):
             problem += (
-                pulp.lpDot(lambda_N, self.DMUs.inputs[self._index_of_dmu(o), i])
-                <= 1 * self.DMUs.inputs[o, i]
+                pulp.lpDot(lambda_N, self._x[self._index_of_dmu(o), i])
+                <= 1 * self._x[o, i]
             )
         # Y
         for i in range(self.DMUs.s):
             theta_i = self._redefine_theta_i(i, theta)
             problem += (
-                pulp.lpDot(lambda_N, self.DMUs.outputs[self._index_of_dmu(o), i])
-                >= theta_i * self.DMUs.outputs[o, i]
+                pulp.lpDot(lambda_N, self._y[self._index_of_dmu(o), i])
+                >= theta_i * self._y[o, i]
             )
-
-        return problem
 
     def _solve_problem(self, o: int) -> EnvelopResult:
-        # Define variables.
-        theta = pulp.LpVariable("theta", lowBound=0)
-        lambda_N = self._dict_to_list(
-            pulp.LpVariable.dicts(
-                "Lambda", self._index_of_dmu(o), lowBound=0, cat="Continuous"
-            )
+        problem = pulp.LpProblem(
+            self.orient + str(o),
+            pulp.LpMinimize if self.orient == "in" else pulp.LpMaximize,
         )
+        theta = add_variable(problem, "theta")
+        lambda_N = add_variables(problem, "Lambda", self._index_of_dmu(o))
 
-        # Define problem.
         if self.orient == "in":
-            problem = self._define_input_orient_problem(o, lambda_N, theta)
+            self._define_input_orient_problem(problem, o, lambda_N, theta)
         else:
-            problem = self._define_output_orient_problem(o, lambda_N, theta)
+            self._define_output_orient_problem(problem, o, lambda_N, theta)
 
         if self.frontier == "VRS":
-            problem += np.sum(lambda_N) == 1
+            problem += pulp.lpSum(lambda_N) == 1
         elif self.frontier == "NDRS":
-            problem += np.sum(lambda_N) >= 1
+            problem += pulp.lpSum(lambda_N) >= 1
         elif self.frontier == "NIRS":
-            problem += np.sum(lambda_N) <= 1
+            problem += pulp.lpSum(lambda_N) <= 1
 
         # Use high-precision solver parameters for better numerical accuracy
         # gapRel: relative gap tolerance for optimality
         # ratioGap: primal-dual gap ratio (1e-12 for very high precision)
         status = solve(problem, gap=1e-12, cbc_options=["ratio 1e-12"])
 
-        self._require_optimal(status, "Envelope DEA", o)
+        require_optimal(status, "Envelope DEA", o)
         score = self._rounder(theta.value())
         # At a reported score of 1 the unit itself is feasible, so any slack is real.
         sx, sy = self._optimize_slack(1.0 if score == 1 else theta.value(), o)
@@ -193,14 +198,14 @@ class SlackSolver(SolverTools):
         Rounding the score first can make this problem infeasible.
         """
         toward_feasible = 1 if self.orient == "in" else -1
-        status, sx, sy = pulp.LpStatusNotSolved, [], []
+        status, sx, sy = INFEASIBLE, [], []
         for relaxation in _SCORE_RELAXATIONS:
             status, sx, sy = self._solve_problem(
                 o, theta * (1 + toward_feasible * relaxation)
             )
-            if status != pulp.LpStatusInfeasible:
+            if status != INFEASIBLE:
                 break
-        self._require_optimal(status, "Envelope DEA slacks", o)
+        require_optimal(status, "Envelope DEA slacks", o)
         return sx, sy
 
     def _levels(self, theta: float, size: int, scored: bool) -> List[float]:
@@ -211,21 +216,15 @@ class SlackSolver(SolverTools):
         ]
 
     def _solve_problem(self, o: int, theta: float) -> Tuple[int, list, list]:
-        x, y = self.DMUs.inputs, self.DMUs.outputs
+        x, y = coefficients(self.DMUs.inputs), coefficients(self.DMUs.outputs)
         # Slacks are shares of the unit's own values, so that the solver's
         # absolute tolerances do not depend on the units of the data.
         x_scale, y_scale = _own_scale(x, o), _own_scale(y, o)
-        sx = self._dict_to_list(
-            pulp.LpVariable.dicts("sx", range(self.DMUs.m), lowBound=0)
-        )
-        sy = self._dict_to_list(
-            pulp.LpVariable.dicts("sy", range(self.DMUs.s), lowBound=0)
-        )
-        lambda_N = self._dict_to_list(
-            pulp.LpVariable.dicts("Lambda", range(self.DMUs.N), lowBound=0)
-        )
-
         problem = pulp.LpProblem(self.orient, pulp.LpMaximize)
+        sx = add_variables(problem, "sx", range(self.DMUs.m))
+        sy = add_variables(problem, "sy", range(self.DMUs.s))
+        lambda_N = add_variables(problem, "Lambda", range(self.DMUs.N))
+
         # Same optimum as the sum of slacks in the original units.
         largest = max(x_scale.max(), y_scale.max())
         problem += pulp.lpDot(sx, x_scale / largest) + pulp.lpDot(sy, y_scale / largest)
@@ -245,11 +244,11 @@ class SlackSolver(SolverTools):
 
         # Apply frontier constraint (same as EnvelopeSolver)
         if self.frontier == "VRS":
-            problem += np.sum(lambda_N) == 1
+            problem += pulp.lpSum(lambda_N) == 1
         elif self.frontier == "NDRS":
-            problem += np.sum(lambda_N) >= 1
+            problem += pulp.lpSum(lambda_N) >= 1
         elif self.frontier == "NIRS":
-            problem += np.sum(lambda_N) <= 1
+            problem += pulp.lpSum(lambda_N) <= 1
         # CRS: No constraint on sum(lambda)
 
         # Use high-precision solver parameters for better numerical accuracy

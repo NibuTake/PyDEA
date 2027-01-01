@@ -11,7 +11,7 @@ from Pyfrontier.domain import (
 )
 from Pyfrontier.domain.dmu import DMU
 from Pyfrontier.solver._base import BaseSolver
-from Pyfrontier.solver._lp import solve
+from Pyfrontier.solver._lp import add_variables, coefficients, require_optimal, solve
 from Pyfrontier.solver._models import Bias
 
 
@@ -35,6 +35,8 @@ class MultipleSolver(BaseSolver):
     ) -> None:
         self.orient = orient
         self.DMUs = DMUs
+        self._x = coefficients(DMUs.inputs)
+        self._y = coefficients(DMUs.outputs)
         self.frontier = frontier
         self.assurance_region = assurance_region
         self.bound = bound
@@ -46,67 +48,55 @@ class MultipleSolver(BaseSolver):
 
     def _define_input_oriented_problem(
         self,
+        problem: pulp.LpProblem,
         bias: Union[pulp.LpVariable, pulp.LpAffineExpression, int],
         mu: list,
         nu: list,
         o: int,
-    ) -> pulp.LpProblem:
-        problem = pulp.LpProblem(
-            self.orient + str(o), pulp.LpMaximize
-        )  # avoid repeated name
-        problem += pulp.lpDot(mu, self.DMUs.outputs[o, :]) + bias
+    ) -> None:
+        problem += pulp.lpDot(mu, self._y[o, :]) + bias
 
         for j in range(self.DMUs.N):
             problem += (
-                pulp.lpDot(mu, self.DMUs.outputs[j, :])
-                - pulp.lpDot(nu, self.DMUs.inputs[j, :])
-                + bias
+                pulp.lpDot(mu, self._y[j, :]) - pulp.lpDot(nu, self._x[j, :]) + bias
                 <= 0
             )
-        problem += pulp.lpDot(nu, self.DMUs.inputs[o, :]) == 1
-
-        return problem
+        problem += pulp.lpDot(nu, self._x[o, :]) == 1
 
     def _define_output_oriented_problem(
         self,
+        problem: pulp.LpProblem,
         bias: Union[pulp.LpVariable, pulp.LpAffineExpression, int],
         mu: list,
         nu: list,
         o: int,
-    ) -> pulp.LpProblem:
-        problem = pulp.LpProblem(self.orient, pulp.LpMinimize)
-        problem += pulp.lpDot(nu, self.DMUs.inputs[o, :]) + bias
+    ) -> None:
+        problem += pulp.lpDot(nu, self._x[o, :]) + bias
 
         for j in range(self.DMUs.N):
             problem += (
-                pulp.lpDot(nu, self.DMUs.inputs[j, :])
-                - pulp.lpDot(mu, self.DMUs.outputs[j, :])
-                + bias
+                pulp.lpDot(nu, self._x[j, :]) - pulp.lpDot(mu, self._y[j, :]) + bias
                 >= 0
             )
-        problem += pulp.lpDot(mu, self.DMUs.outputs[o, :]) == 1
-        return problem
+        problem += pulp.lpDot(mu, self._y[o, :]) == 1
 
     def _solve_problem(self, o: int) -> MultipleResult:
-        # Define variables.
-        mu = self._dict_to_list(
-            pulp.LpVariable.dicts("Mu", range(self.DMUs.s), lowBound=self.bound)
+        problem = pulp.LpProblem(
+            self.orient + str(o),
+            pulp.LpMaximize if self.orient == "in" else pulp.LpMinimize,
         )
-        nu = self._dict_to_list(
-            pulp.LpVariable.dicts("Nu", range(self.DMUs.m), lowBound=self.bound)
-        )
-        bias = Bias(self.frontier, self.orient).value
+        mu = add_variables(problem, "Mu", range(self.DMUs.s), low=self.bound)
+        nu = add_variables(problem, "Nu", range(self.DMUs.m), low=self.bound)
+        bias = Bias(self.frontier, self.orient).add_to(problem)
 
-        # Problem.
         if self.orient == "in":
-            problem = self._define_input_oriented_problem(bias, mu, nu, o)
+            self._define_input_oriented_problem(problem, bias, mu, nu, o)
         else:
-            problem = self._define_output_oriented_problem(bias, mu, nu, o)
-
+            self._define_output_oriented_problem(problem, bias, mu, nu, o)
         problem = self._apply_assurance_region(problem, mu, nu)
 
         status = solve(problem, msg=True, gap=1e-10, cbc_options=["revised"])
-        self._require_optimal(status, "Multiplier DEA", o)
+        require_optimal(status, "Multiplier DEA", o)
 
         if problem.objective is None:
             raise RuntimeError("Missing multiplier objective")

@@ -11,7 +11,7 @@ from Pyfrontier.domain import (
     MultiProcessor,
 )
 from Pyfrontier.solver._base import BaseSolver
-from Pyfrontier.solver._lp import solve
+from Pyfrontier.solver._lp import add_variable, add_variables, require_optimal, solve
 
 
 class DirectionalSolver(BaseSolver):
@@ -35,8 +35,8 @@ class DirectionalSolver(BaseSolver):
     def _solve_problem(self, o: int) -> DirectionalResult:
         units = self.DMUs
         problem = pulp.LpProblem(f"directional_{o}", pulp.LpMaximize)
-        beta = pulp.LpVariable("beta", lowBound=0)
-        weights = [pulp.LpVariable(f"lambda_{j}", lowBound=0) for j in range(units.N)]
+        beta = add_variable(problem, "beta")
+        weights = add_variables(problem, "lambda", range(units.N))
         problem += beta
         for j in range(units.m):
             problem += pulp.lpDot(weights, units.inputs[:, j]) <= (
@@ -54,9 +54,7 @@ class DirectionalSolver(BaseSolver):
         elif self.frontier == "NDRS":
             problem += pulp.lpSum(weights) >= 1
 
-        status = solve(problem)
-        if status != pulp.LpStatusOptimal:
-            raise RuntimeError(f"Directional DEA for row {o}: {pulp.LpStatus[status]}")
+        require_optimal(solve(problem), "Directional DEA", o)
 
         label = units.get_label(o)
         return DirectionalResult(

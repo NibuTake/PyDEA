@@ -2,7 +2,6 @@ from abc import ABC, abstractmethod
 from typing import List, Optional, Sequence
 
 import numpy as np
-import pulp
 
 from Pyfrontier.domain.result import BaseResult
 
@@ -25,17 +24,10 @@ def _without_noise(slacks: Sequence[float], scale: np.ndarray) -> List[float]:
 
 
 class SolverTools:
-    def _dict_to_list(self, _dict: dict) -> list:
-        return list(_dict.values())
-
     def _rounder(self, v: Optional[float]) -> float:
         if v is None:
             raise RuntimeError("Solver did not return a numeric value")
         return round(v, 6)
-
-    def _require_optimal(self, status: int, model: str, o: int) -> None:
-        if status != pulp.LpStatusOptimal:
-            raise RuntimeError(f"{model} for row {o}: {pulp.LpStatus[status]}")
 
 
 class BaseSolver(SolverTools, ABC):
