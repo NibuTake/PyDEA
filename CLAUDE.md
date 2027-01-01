@@ -73,8 +73,7 @@ bash build_docs.sh
 - Documentation is automatically deployed to GitHub Pages via GitHub Actions
 - Triggers:
   - Manual workflow dispatch
-  - On release published
-  - On push to main branch (when docs-related files change)
+  - On push to main branch (when the source, tutorials or docs build files change)
 - Workflow file: `.github/workflows/deploy-docs.yml`
 
 ### Environment and quality checks
