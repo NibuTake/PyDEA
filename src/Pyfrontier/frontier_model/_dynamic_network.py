@@ -4,7 +4,7 @@ from numpy.typing import ArrayLike
 
 from Pyfrontier.domain import FrontierType
 from Pyfrontier.frontier_model._dynamic import _boundaries, dynamic_analysis
-from Pyfrontier.frontier_model._window import _panel
+from Pyfrontier.frontier_model._panel import _panel
 from Pyfrontier.solver._linked import Link, LinkedResult, solve_linked
 
 
