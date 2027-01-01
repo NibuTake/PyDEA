@@ -2,9 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project Overview
-
-Pyfrontier (PyDEA) is a Python library for Data Envelopment Analysis (DEA), a mathematical programming approach for evaluating the relative efficiency of decision-making units (DMUs). The library supports multiple DEA models including envelope models, multiplier models, additive models, and hierarchical models with various returns to scale (CRS, VRS, IRS, DRS).
+Start with [Where to start](CONTRIBUTING.md#where-to-start) for the
+source files behind public names, accepted options, tests and tutorials.
 
 ## Development Commands
 
@@ -78,67 +77,26 @@ bash build_docs.sh
   - On push to main branch (when docs-related files change)
 - Workflow file: `.github/workflows/deploy-docs.yml`
 
-### Lint, format and check types
+### Environment and quality checks
 
-Ruff and ty cover all Python modules under `src/` and `tests/`. CI runs
-these checks on Python 3.12. For a local change, pass the affected paths
-to each command to get file and line diagnostics first. Run the full
-checks before opening a pull request.
-
-```bash
-uv run --locked --group quality ruff check
-uv run --locked --group quality ruff format --check
-uv run --locked --group quality ty check --output-format concise
-uv run --locked --group quality pre-commit install
-```
-
-Use `ruff check --fix` for safe fixes and `ruff format` to apply formatting.
-Review the diff before committing. Source functions require annotations.
-Tests are type-checked, with annotations optional for test functions and
-fixtures. For intentional invalid inputs, restrict any necessary exception
-to the expected diagnostic on that line. Run pytest as well. Numerical
-results, reference sets and solver status need behavioral tests.
-
-### Environment Setup
-```bash
-# Using uv (recommended)
-uv sync --all-groups
-
-# For development only dependencies
-uv sync --group dev
-
-# For production dependencies only
-uv sync
-```
+See [Setup](CONTRIBUTING.md#setup) and
+[Lint, format and check types](CONTRIBUTING.md#lint-format-and-check-types)
+for the shared development commands.
 
 ## Architecture
 
-### Core Design Pattern: Model-Solver Separation
+### Following a model through the code
 
-The codebase follows a clear separation between **models** (frontier_model) and **solvers** (solver):
+For a radial envelope model, start at `EnvelopDEA.fit` in
+`src/Pyfrontier/frontier_model/_dea.py`. It wraps the matrices in a
+`DMUSet` and delegates to `EnvelopeSolver` in
+`src/Pyfrontier/solver/_envelope_solver.py`. The latter constructs
+the LP and applies the returns-to-scale constraints for both orientations.
 
-- **Models** (`src/Pyfrontier/frontier_model/`): High-level DEA model interfaces that users interact with
-  - `EnvelopDEA`: Standard envelope models with radial efficiency measures
-  - `MultipleDEA`: Multiplier/dual formulation with support for assurance regions
-  - `AdditiveDEA`: Non-radial models (SBM, RAM, etc.)
-  - `HierarchalDEA`: Multi-level hierarchical DEA models
-  - All inherit from `BaseDataEnvelopmentAnalysis`
-
-- **Solvers** (`src/Pyfrontier/solver/`): Low-level optimization implementations using PuLP
-  - `EnvelopeSolver`: Implements envelope model LP formulations
-  - `MultipleSolver`: Implements multiplier model LP formulations
-  - `AdditiveSolver`: Implements additive model LP formulations
-  - All inherit from `BaseSolver`
-  - Handle actual linear programming problem construction and solving
-
-### Data Flow
-
-1. **Input**: User provides numpy arrays of inputs/outputs to a model's `fit()` method
-2. **DMUSet Creation**: Data is wrapped in `DMUSet` domain object (in `domain/dmu.py`)
-3. **Solver Invocation**: Model instantiates appropriate solver with configuration
-4. **LP Problem**: Solver constructs PuLP LP problems for each DMU
-5. **Result Objects**: Solver returns list of result objects (`EnvelopResult`, `MultipleResult`, or `AdditiveResult`)
-6. **User Access**: Results available via model's `.result` or `.results` property
+For a hierarchy, distinguish `HierarchalDEA`, which refits an envelope
+model on the remaining units, from `fdh_paths`, which returns paths through
+observed rows. Check each exported function's return type before using
+a fitted model's `.result` or `.results` convention.
 
 ### Domain Objects (`src/Pyfrontier/domain/`)
 
@@ -149,19 +107,13 @@ The codebase follows a clear separation between **models** (frontier_model) and 
 - `SlackWeight`: Weights for slack variables in additive models
 - `NumberOfJobs`, `MultiProcessor`: Parallel processing support
 
-### Linear Programming Models (`src/Pyfrontier/solver/_models.py`)
-
-Contains utility classes for LP problem construction:
-- `Bias`: Manages convexity constraints for different returns to scale (VRS/IRS/DRS)
-- Used by solvers to build appropriate LP formulations
-
 ## Key Implementation Details
 
-### Returns to Scale (frontier parameter)
-- **CRS** (Constant): No convexity constraint (sum of lambdas free)
-- **VRS** (Variable): Sum of lambdas = 1
-- **IRS** (Increasing): Sum of lambdas >= 1 (input-oriented) or <= 1 (output-oriented)
-- **DRS** (Decreasing): Sum of lambdas <= 1 (input-oriented) or >= 1 (output-oriented)
+### Returns to scale
+
+See [FrontierType](src/Pyfrontier/domain/type.py) for the accepted
+literals and [EnvelopeSolver](src/Pyfrontier/solver/_envelope_solver.py)
+for the constraints on the sum of reference weights.
 
 ### Orientation (orient parameter)
 - **"in"** (Input-oriented): Minimize inputs while keeping outputs fixed
@@ -174,7 +126,7 @@ When `super_efficiency=True` in EnvelopDEA, the DMU being evaluated is excluded 
 The `uncontrollable_index` parameter in `fit()` specifies input/output indices that should not be improved in projections (e.g., environmental factors).
 
 ### Parallel Processing
-Models accept `n_jobs` parameter to solve multiple DMU problems in parallel using multiprocessing.
+The envelope model accepts an `n_jobs` parameter to solve multiple DMU problems in parallel using multiprocessing.
 
 ## Testing Conventions
 
@@ -187,9 +139,8 @@ Models accept `n_jobs` parameter to solve multiple DMU problems in parallel usin
 
 - Package name: **Pyfrontier** (PyPI)
 - Module import: `from Pyfrontier.frontier_model import EnvelopDEA`
-- Version: Defined in `src/Pyfrontier/__init__.py` and `setup.py`
-- Source in `src/` directory, tests in `tests/` directory
-- Built using setuptools with `setup.py`
+- Build metadata and distribution version: [pyproject.toml](pyproject.toml)
+- Runtime version: [src/Pyfrontier/__init__.py](src/Pyfrontier/__init__.py)
 
 ## Documentation
 

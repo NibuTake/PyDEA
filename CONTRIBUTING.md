@@ -15,6 +15,22 @@ There are some ways to sophisticate this project:
     - The idea of applying DEA is to increase creativity for the user. If you come up with one, please open an issue.
 
 
+## Where to start
+
+| Question | Check first |
+| --- | --- |
+| Which models can I import? | [Public exports](src/Pyfrontier/frontier_model/__init__.py) and the exported object's signature. |
+| Which scale options does a model accept? | [FrontierType](src/Pyfrontier/domain/type.py) for shared options. Check the individual signature for extensions and restrictions. |
+| How is a score computed? | Start in [frontier_model](src/Pyfrontier/frontier_model/). Follow solver calls into [solver](src/Pyfrontier/solver/) when present. FDH compares observations directly. |
+| Where is the expected behavior tested? | [Model tests](tests/frontier_model/) for numerical behavior and [typing_calls.py](tests/typing_calls.py) for selected public call signatures. |
+| Which Python versions and commands run in CI? | [Test workflow](.github/workflows/unit_test.yml) and [project configuration](pyproject.toml). |
+| Where do I edit a tutorial? | [Tutorial sources](tutorials/src/). The build generates copies in `tutorials/build/` and `_docs_src/tutorials/`. |
+
+Each Python block in the [README](README.md) should run on its own
+against the checkout. Run `uv run pytest -q tests/test_readme.py` to
+locate broken examples by README line. This checks execution only.
+Keep numerical assertions in the corresponding model tests.
+
 ## Issue Guidelines
 Preparing...
 
@@ -22,7 +38,7 @@ Preparing...
 If you make a pull request, please follow the guidelines below:
 
 - [Setup](#setup)
-- [Code formatter](#code-style)
+- [Lint, format and check types](#lint-format-and-check-types)
 - [Tests](#unit-tests)
 - [Documentation](#documentation)
 - [Creating a Pull Request](#pull-request)
