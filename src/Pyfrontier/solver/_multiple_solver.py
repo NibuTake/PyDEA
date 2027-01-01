@@ -1,5 +1,6 @@
 from typing import List, Literal, Union
 
+import numpy as np
 import pulp
 
 from Pyfrontier.domain import (
@@ -10,8 +11,8 @@ from Pyfrontier.domain import (
     MultiProcessor,
 )
 from Pyfrontier.domain.dmu import DMU
-from Pyfrontier.solver._base import BaseSolver
-from Pyfrontier.solver._lp import add_variables, coefficients, require_optimal, solve
+from Pyfrontier.solver._base import BaseSolver, _column_scale
+from Pyfrontier.solver._lp import add_variable, coefficients, require_optimal, solve
 from Pyfrontier.solver._models import Bias
 
 
@@ -35,8 +36,12 @@ class MultipleSolver(BaseSolver):
     ) -> None:
         self.orient = orient
         self.DMUs = DMUs
-        self._x = coefficients(DMUs.inputs)
-        self._y = coefficients(DMUs.outputs)
+        # Variables are weights times the scale of their column. Weights on large
+        # data would otherwise fall below the solver's tolerances.
+        self._x_scale = _column_scale(DMUs.inputs)
+        self._y_scale = _column_scale(DMUs.outputs)
+        self._x = coefficients(DMUs.inputs) / self._x_scale
+        self._y = coefficients(DMUs.outputs) / self._y_scale
         self.frontier = frontier
         self.assurance_region = assurance_region
         self.bound = bound
@@ -85,8 +90,14 @@ class MultipleSolver(BaseSolver):
             self.orient + str(o),
             pulp.LpMaximize if self.orient == "in" else pulp.LpMinimize,
         )
-        mu = add_variables(problem, "Mu", range(self.DMUs.s), low=self.bound)
-        nu = add_variables(problem, "Nu", range(self.DMUs.m), low=self.bound)
+        mu = [
+            add_variable(problem, f"Mu_{r}", low=self.bound * scale)
+            for r, scale in enumerate(self._y_scale)
+        ]
+        nu = [
+            add_variable(problem, f"Nu_{i}", low=self.bound * scale)
+            for i, scale in enumerate(self._x_scale)
+        ]
         bias = Bias(self.frontier, self.orient).add_to(problem)
 
         if self.orient == "in":
@@ -109,11 +120,19 @@ class MultipleSolver(BaseSolver):
                 self.DMUs.get_id(o),
                 self.DMUs.get_label(o),
             ),
-            x_weight=[self._rounder(i.value()) for i in nu],
-            y_weight=[self._rounder(r.value()) for r in mu],
+            x_weight=self._weights(nu, self._x_scale),
+            y_weight=self._weights(mu, self._y_scale),
             bias=self._derive_value_from_bias(bias),
             label=self.DMUs.get_label(o),
         )
+
+    def _weights(self, scaled: List[pulp.LpVariable], scale: np.ndarray) -> List[float]:
+        """Weights in the units of the data, accurate to 1e-6 in weight times scale."""
+        decimals = 6 + np.ceil(np.log10(np.maximum(scale, 1))).astype(int)
+        return [
+            self._rounder(v.value() / float(s), int(d))
+            for v, s, d in zip(scaled, scale, decimals)
+        ]
 
     def _apply_assurance_region(
         self,
@@ -122,25 +141,25 @@ class MultipleSolver(BaseSolver):
         nu: List[pulp.LpVariable],
     ) -> pulp.LpProblem:
         for region in self.assurance_region:
-            problem = self._add_an_assurance_region(problem, mu, nu, region)
+            eta, scale = (
+                (nu, self._x_scale) if region.type == "in" else (mu, self._y_scale)
+            )
+            problem = self._add_an_assurance_region(problem, eta, scale, region)
         return problem
 
     def _add_an_assurance_region(
         self,
         problem: pulp.LpProblem,
-        mu: List[pulp.LpVariable],
-        nu: List[pulp.LpVariable],
+        eta: List[pulp.LpVariable],
+        scale: np.ndarray,
         region: AssuranceRegion,
     ) -> pulp.LpProblem:
-        if region.type == "in":
-            eta = nu
-        else:
-            eta = mu
-
+        a, b = region.index_a, region.index_b
+        coefficient = float(region.coefficient * scale[a] / scale[b])
         if region.operator == "<=":
-            problem += eta[region.index_a] <= region.coefficient * eta[region.index_b]
+            problem += eta[a] <= coefficient * eta[b]
         else:
-            problem += region.coefficient * eta[region.index_b] <= eta[region.index_a]
+            problem += coefficient * eta[b] <= eta[a]
         return problem
 
     def _derive_value_from_bias(

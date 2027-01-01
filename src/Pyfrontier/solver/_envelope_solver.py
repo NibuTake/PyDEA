@@ -6,6 +6,7 @@ from Pyfrontier.domain import DMU, DMUSet, EnvelopResult, FrontierType, MultiPro
 from Pyfrontier.solver._base import (
     BaseSolver,
     SolverTools,
+    _column_scale,
     _own_scale,
     _without_noise,
 )
@@ -39,8 +40,9 @@ class EnvelopeSolver(BaseSolver):
     ) -> None:
         self.orient = orient
         self.DMUs = DMUs
-        self._x = coefficients(DMUs.inputs)
-        self._y = coefficients(DMUs.outputs)
+        # Dividing both sides of a constraint leaves the solution unchanged.
+        self._x = coefficients(DMUs.inputs) / _column_scale(DMUs.inputs)
+        self._y = coefficients(DMUs.outputs) / _column_scale(DMUs.outputs)
         self.frontier = frontier
         self._uncontrollable_index = (
             [] if uncontrollable_index is None else uncontrollable_index

@@ -11,12 +11,19 @@ from Pyfrontier.domain.result import BaseResult
 _SLACK_TOLERANCE = 1e-6
 
 
+def _column_scale(data: np.ndarray) -> np.ndarray:
+    """Largest value of each column, or 1 for a column of zeros.
+
+    Solver tolerances are absolute. Dividing by this scale keeps the units of
+    the data from deciding whether an error is small.
+    """
+    largest = data.max(axis=0)
+    return np.where(largest > 0, largest, 1.0).astype(float)
+
+
 def _own_scale(data: np.ndarray, o: int) -> np.ndarray:
-    """Positive per-column scale of row o. A zero entry uses its column's maximum."""
-    column_max = data.max(axis=0)
-    return np.where(
-        data[o] > 0, data[o], np.where(column_max > 0, column_max, 1.0)
-    ).astype(float)
+    """Values of row o, with the column's scale in place of zeros."""
+    return np.where(data[o] > 0, data[o], _column_scale(data)).astype(float)
 
 
 def _without_noise(slacks: Sequence[float], scale: np.ndarray) -> List[float]:
@@ -25,10 +32,10 @@ def _without_noise(slacks: Sequence[float], scale: np.ndarray) -> List[float]:
 
 
 class SolverTools:
-    def _rounder(self, v: Optional[float]) -> float:
+    def _rounder(self, v: Optional[float], decimals: int = 6) -> float:
         if v is None:
             raise RuntimeError("Solver did not return a numeric value")
-        return round(v, 6)
+        return round(v, decimals)
 
 
 class BaseSolver(SolverTools, ABC):
