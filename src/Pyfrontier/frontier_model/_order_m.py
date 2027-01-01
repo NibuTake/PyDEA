@@ -4,8 +4,8 @@ from typing import List, Literal, Optional, Tuple
 import numpy as np
 from numpy.typing import ArrayLike
 
-from Pyfrontier.frontier_model._conditional import _environment
 from Pyfrontier.frontier_model._data import positive_units
+from Pyfrontier.frontier_model._environment import _environment
 
 
 @dataclass(frozen=True)
