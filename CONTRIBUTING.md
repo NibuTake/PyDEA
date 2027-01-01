@@ -24,7 +24,7 @@ There are some ways to sophisticate this project:
 | How is a score computed? | Start in [frontier_model](src/Pyfrontier/frontier_model/). Follow solver calls into [solver](src/Pyfrontier/solver/) when present. FDH compares observations directly. |
 | Which LP solver runs? | [solve](src/Pyfrontier/solver/_lp.py) picks it once per process. Call it instead of a PuLP solver class. |
 | Where is the expected behavior tested? | [Model tests](tests/frontier_model/) for numerical behavior and [typing_calls.py](tests/typing_calls.py) for selected public call signatures. |
-| Which Python versions and commands run in CI? | [Test workflow](.github/workflows/unit_test.yml) and [project configuration](pyproject.toml). |
+| Which Python versions and commands run in CI? | [Test workflow](.github/workflows/unit_test.yml) and [project configuration](pyproject.toml). [Latest dependencies](.github/workflows/latest_dependencies.yml) tests without `uv.lock`. |
 | Where do I edit a tutorial? | [Tutorial sources](tutorials/src/). The build generates copies in `tutorials/build/` and `_docs_src/tutorials/`. |
 
 For changes to a result class, use the standard-library lookup tool to see

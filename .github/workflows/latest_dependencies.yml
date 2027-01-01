@@ -1,0 +1,57 @@
+name: latest_dependencies
+
+# uv.lock pins what unit_test.yml runs. Users get whatever pip resolves today,
+# and that can break without a commit here, so this also runs on a schedule.
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "pyproject.toml"
+      - ".github/workflows/latest_dependencies.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test_without_lock:
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        # These resolve to different PuLP releases.
+        python-version: ["3.8", "3.9", "3.13"]
+        include:
+          - os: macos-latest
+            python-version: "3.13"
+          # Stands in for machines where the bundled CBC cannot run.
+          - os: ubuntu-latest
+            python-version: "3.13"
+            without_cbc: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v3
+
+      - name: Install the package as a user would
+        run: |
+          uv venv --python ${{ matrix.python-version }}
+          uv pip install . pytest pandas
+          uv pip list
+
+      - name: Hide the bundled CBC
+        if: matrix.without_cbc
+        run: |
+          uv pip install highspy
+          cd .venv/lib/python3.13/site-packages/pulp
+          mv solverdir solverdir-hidden
+
+      - name: Show the solver in use
+        run: .venv/bin/python -c "from Pyfrontier.solver import _lp; print(_lp._working_solver().__name__)"
+
+      - name: Run pytest
+        run: .venv/bin/python -m pytest tests/
