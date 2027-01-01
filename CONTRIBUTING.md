@@ -26,6 +26,17 @@ There are some ways to sophisticate this project:
 | Which Python versions and commands run in CI? | [Test workflow](.github/workflows/unit_test.yml) and [project configuration](pyproject.toml). |
 | Where do I edit a tutorial? | [Tutorial sources](tutorials/src/). The build generates copies in `tutorials/build/` and `_docs_src/tutorials/`. |
 
+For changes to a result class, use the standard-library lookup tool to see
+the class, methods with the same name and test paths in one pass.
+
+```sh
+python tools/lookup.py WindowResult reference_weights --tests window_analysis
+```
+
+Use exact Python names. Without `--tests`, the tool looks for the listed
+symbols in test expressions. It parses source without importing the package.
+It cannot resolve aliases or distinguish unrelated uses of the same name.
+
 When you know a public symbol, find its definition and related tests
 together. From the repository root, try the following command.
 

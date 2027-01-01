@@ -3,6 +3,8 @@ from typing import Dict, Tuple, Union
 
 import numpy as np
 
+from Pyfrontier.domain._weights import active_weights
+
 
 @dataclass(frozen=True)
 class LinkedResult:
@@ -33,10 +35,4 @@ class LinkedResult:
         index = int(node)
         if not 0 <= index < self.weights.shape[0]:
             raise IndexError("node outside the reference plan")
-        if not np.isfinite(threshold) or threshold < 0:
-            raise ValueError("threshold must be finite and nonnegative")
-        return {
-            peer: float(weight)
-            for peer, weight in enumerate(self.weights[index])
-            if float(weight) > threshold
-        }
+        return dict(active_weights(self.weights[index], threshold))

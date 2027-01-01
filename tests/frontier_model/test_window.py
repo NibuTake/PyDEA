@@ -66,6 +66,8 @@ def test_same_observation_changes_with_peers():
     assert second.result.score == 0.25
     assert first.result.weights == [1, 0]
     assert second.result.weights == [0, 1]
+    assert first.reference_weights() == {(0, 0): 1.0}
+    assert second.reference_weights() == {(2, 0): 1.0}
     assert first.result.dmu.input[0] == second.result.dmu.input[0] == 4
 
 
@@ -149,3 +151,26 @@ def test_invalid_step_even_for_one_window(step):
     x = np.ones((2, 1, 1))
     with pytest.raises(ValueError, match="step"):
         window_analysis(x, x, 2, step=step)
+
+
+def test_reference_weights_keep_original_positions_across_gaps():
+    panel = np.ones((5, 3, 1))
+    row = window_analysis(
+        panel, panel, 2, step=3, period_ids=list("EDCBA"), unit_ids=[91, 30, 12]
+    )[6]
+    weights = [0.0, 0.25, 0.5, 0.0, 0.0, 0.75]
+    row = replace(row, result=replace(row.result, weights=weights))
+    result = row.reference_weights(threshold=0.25)
+    assert result == {(3, 2): 0.5, (4, 2): 0.75}
+    result.clear()
+    assert row.reference_weights() == {(3, 1): 0.25, (3, 2): 0.5, (4, 2): 0.75}
+    assert row.reference_weights(threshold=0.75) == {}
+    assert weights == [0.0, 0.25, 0.5, 0.0, 0.0, 0.75]
+    for bad in (-1, np.nan, np.inf, -np.inf):
+        with pytest.raises(ValueError, match="threshold"):
+            row.reference_weights(threshold=bad)
+    for invalid in ([], [0.0], [1.0, 2.0, 3.0]):
+        with pytest.raises(ValueError, match="balanced"):
+            replace(
+                row, result=replace(row.result, weights=invalid)
+            ).reference_weights()

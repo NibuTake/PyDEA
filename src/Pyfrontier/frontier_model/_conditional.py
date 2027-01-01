@@ -5,6 +5,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from Pyfrontier.domain import DMUSet, EnvelopResult, Frontier, FrontierType
+from Pyfrontier.domain._weights import active_weights
 from Pyfrontier.frontier_model._data import positive_units
 from Pyfrontier.frontier_model._environment import _environment
 from Pyfrontier.frontier_model._fdh import FDH, _peer_order
@@ -30,15 +31,10 @@ class ConditionalResult:
         Filtering does not rescale the remaining weights. The threshold
         must be finite and nonnegative.
         """
-        if not np.isfinite(threshold) or threshold < 0:
-            raise ValueError("threshold must be finite and nonnegative")
+        active = active_weights(self.result.weights, threshold)
         if len(self.peers) != len(self.result.weights):
             raise ValueError("expected one weight per peer")
-        return {
-            peer: weight
-            for peer, weight in zip(self.peers, self.result.weights)
-            if weight > threshold
-        }
+        return {self.peers[k]: weight for k, weight in active}
 
 
 def conditional_analysis(

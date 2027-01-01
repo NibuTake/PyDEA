@@ -118,6 +118,7 @@ first = model.result[0]
 print(first.score)               # 0.375
 print(first.virtual_dmu.input)   # [2. 8.]
 print(first.virtual_dmu.output)  # [1. 6.]
+assert first.reference_weights() == {1: 1.0}
 ```
 
 This is the non-oriented [Tone (2001) model](https://doi.org/10.1016/S0377-2217(99)00407-5)
@@ -258,6 +259,7 @@ rows = window_analysis(
 print([(r.start, r.result.score) for r in rows if r.period == "Feb"])
 # [(0, 0.5), (1, 0.25)]
 assert rows[2].peer_position(1) == (2, 0)  # March, unit A in the original panel
+assert rows[2].reference_weights() == {(2, 0): 1.0}
 ```
 
 February has the same input in both windows. Its benchmark improves
