@@ -9,6 +9,7 @@ from Pyfrontier.frontier_model._directional_dea import DirectionalDEA
 from Pyfrontier.frontier_model._dynamic import dynamic_analysis
 from Pyfrontier.frontier_model._dynamic_network import dynamic_network_analysis
 from Pyfrontier.frontier_model._fdh import FDH
+from Pyfrontier.frontier_model._fdh_paths import FDHPath, fdh_paths
 from Pyfrontier.frontier_model._hierarchical_dea import HierarchalDEA
 from Pyfrontier.frontier_model._malmquist import MalmquistResult, malmquist_index
 from Pyfrontier.frontier_model._network import LinkedResult, network_analysis
@@ -29,6 +30,7 @@ __all__ = [
     "ConditionalResult",
     "DirectionalDEA",
     "EnvelopDEA",
+    "FDHPath",
     "HierarchalDEA",
     "LinkedResult",
     "MalmquistResult",
@@ -40,6 +42,7 @@ __all__ = [
     "conditional_analysis",
     "dynamic_analysis",
     "dynamic_network_analysis",
+    "fdh_paths",
     "malmquist_index",
     "network_analysis",
     "order_m",
