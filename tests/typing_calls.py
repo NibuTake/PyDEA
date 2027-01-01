@@ -10,11 +10,13 @@ if TYPE_CHECKING:
     conditional_analysis(x, x, z, [0.0], frontier="CRS", orient="in")
     order_m(x, x, 2, orient="out", environment=z, bandwidth=0.0)
     order_m(x, x, 1, orient="in")
-    fdh_paths(x, x, min_outputs=[1.0])
+    path = fdh_paths(x, x, min_outputs=[1.0])[0]
+    peer: int = path.peer_at(1)
 
     # The unused-ignore-comment rule fails if these invalid calls become accepted.
     conditional_analysis(x, x, z, 0.0, frontier="unknown")  # ty: ignore[invalid-argument-type]
     conditional_analysis(x, x, z, 0.0, orient="up")  # ty: ignore[invalid-argument-type]
     fdh_paths(x, x, [1.0])  # ty: ignore[too-many-positional-arguments]
+    path.peer_at(1.0)  # ty: ignore[invalid-argument-type]
     order_m(x, x, 1.5)  # ty: ignore[invalid-argument-type]
     order_m(x, x, 1, orient="up")  # ty: ignore[invalid-argument-type]
