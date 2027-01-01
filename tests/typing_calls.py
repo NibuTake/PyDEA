@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     window.peer_position(0.5)  # ty: ignore[invalid-argument-type]
 
     savings = nonradial_network_analysis([[2, 2], [1, 1]], [x, x], [z], target=0)
+    savings.savings_against([2, 2], relative=True)
+    savings.savings_against([2, 2], True)  # ty: ignore[too-many-positional-arguments]
     bound: float = savings.stage_savings[0]
     nonradial_network_analysis(x, [x, x], [z], 0)  # ty: ignore[too-many-positional-arguments, missing-argument]
 

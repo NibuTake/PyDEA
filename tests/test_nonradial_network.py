@@ -14,6 +14,7 @@ def test_separate_optima_conflict(unit):
     assert isinstance(r, NetworkSavings)
     assert r.id == 0
     np.testing.assert_allclose(np.array(r.stage_savings) / unit, [8, 8])
+    assert r.savings_against(unit * X[0]).sum() / unit == pytest.approx(9)
     assert r.total_saving / unit == pytest.approx(9)
     np.testing.assert_allclose(r.weights.sum(axis=1), 1)
     assert np.min(r.weights) >= 0
@@ -77,3 +78,48 @@ def test_shapes(x, y, z):
 def test_target_position(bad):
     with pytest.raises(IndexError if bad in (-1, 3) else TypeError):
         nonradial_network_analysis(X, [Y, Y], [Z], target=bad)
+
+
+def example_plan():
+    return NetworkSavings(
+        0, (9.0, 8.0), 7.0, np.array([2.0, 4.0]), np.eye(2), (np.ones(1),)
+    )
+
+
+def test_joint_savings_against_alternative_baseline():
+    plan = example_plan()
+    base = np.array([1.0, 8.0])
+    assert plan.savings_against([1, 8]).dtype == float
+    absolute = plan.savings_against(base)
+    np.testing.assert_array_equal(absolute, [-1.0, 4.0])
+    np.testing.assert_array_equal(
+        plan.savings_against(base, relative=True), [-1.0, 0.5]
+    )
+    absolute[:] = 0
+    np.testing.assert_array_equal(plan.projected_costs, [2.0, 4.0])
+    np.testing.assert_array_equal(base, [1.0, 8.0])
+    np.testing.assert_array_equal(plan.savings_against([0.0, 4.0]), [-2.0, 0.0])
+    with pytest.raises(ValueError, match="positive"):
+        plan.savings_against([0.0, 4.0], relative=True)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        [],
+        [1],
+        [[1, 2]],
+        [1, 2, 3],
+        3,
+        [1, -1],
+        [np.inf, 2],
+        [1, np.nan],
+        [1, 2j],
+        [1, None],
+        ["cost", 2],
+        [10**400, 1],
+    ],
+)
+def test_joint_savings_baseline_validation(bad):
+    with pytest.raises(ValueError):
+        example_plan().savings_against(bad)
