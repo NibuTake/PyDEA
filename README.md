@@ -266,8 +266,13 @@ from Pyfrontier.frontier_model import network_analysis
 
 x, z, y = [[6], [2], [3]], [[2], [4], [1]], [[2], [1], [3]]
 plan = network_analysis(x, z, y, frontier="CRS")[0]
+print(plan.reference_weights(1))  # approximately {2: 0.666667}
 print(plan.score, plan.targets[0])  # approximately 1/18 and [2/3]
 ```
+
+Use `plan.reference_weights(stage, threshold=0.0)` to find peers at a
+zero-based stage. Keys are original row positions. Only weights strictly
+above the threshold are returned, without rescaling.
 
 Stage 0 can use 1/6 of the second row to supply 2/3 intermediate units.
 Stage 1 uses 2/3 of the third row to turn that flow into 2 final units.

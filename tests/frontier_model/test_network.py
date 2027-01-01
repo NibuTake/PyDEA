@@ -23,6 +23,8 @@ def test_free_and_fixed_match_independent_single_flow_crs_stages():
     assert free[0].score == pytest.approx(1 / 18)
     np.testing.assert_allclose(free[0].targets[0], [2 / 3])
     np.testing.assert_allclose(free[0].weights, [[0, 1 / 6, 0], [0, 0, 2 / 3]])
+    assert free[0].reference_weights(0) == pytest.approx({1: 1 / 6})
+    assert free[0].reference_weights(1) == pytest.approx({2: 2 / 3})
     out = network_analysis(X, Z, Y, frontier="CRS", orient="out")
     assert out[0].score == pytest.approx(18)
     assert network_analysis(X, Z, Y, frontier="CRS", orient="out", link="fixed")[

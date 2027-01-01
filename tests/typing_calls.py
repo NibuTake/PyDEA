@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING, Dict, Tuple
 from Pyfrontier.frontier_model import (
     conditional_analysis,
     fdh_paths,
+    network_analysis,
     order_m,
     window_analysis,
 )
@@ -22,6 +23,11 @@ if TYPE_CHECKING:
     window = window_analysis([x], [x], 1)[0]
     position: Tuple[int, int] = window.peer_position(0)
     window.peer_position(0.5)  # ty: ignore[invalid-argument-type]
+
+    plan = network_analysis(x, x, x)[0]
+    references: Dict[int, float] = plan.reference_weights(1, threshold=0.0)
+    plan.reference_weights(0.5)  # ty: ignore[invalid-argument-type]
+    plan.reference_weights(1, 0.0)  # ty: ignore[too-many-positional-arguments]
 
     # The unused-ignore-comment rule fails if these invalid calls become accepted.
     conditional_analysis(x, x, z, 0.0, frontier="unknown")  # ty: ignore[invalid-argument-type]

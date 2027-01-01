@@ -1,10 +1,11 @@
 from dataclasses import dataclass
-from typing import List, Literal, Mapping, Sequence, Tuple
+from typing import List, Literal, Mapping, Sequence
 
 import numpy as np
 import pulp
 
 from Pyfrontier.domain import Frontier, FrontierType
+from Pyfrontier.domain.linked_result import LinkedResult as LinkedResult
 
 
 @dataclass(frozen=True)
@@ -13,21 +14,6 @@ class Link:
     target: int
     values: np.ndarray
     fixed: bool
-
-
-@dataclass(frozen=True)
-class LinkedResult:
-    """One system-wide radial factor and a feasible reference plan.
-
-    id is the row position. weights[node, peer] gives the intensity at
-    each node. targets holds the projected flows in link order, in their
-    original units. Optimal plans need not be unique.
-    """
-
-    id: int
-    score: float
-    weights: np.ndarray
-    targets: Tuple[np.ndarray, ...]
 
 
 def solve_linked(
