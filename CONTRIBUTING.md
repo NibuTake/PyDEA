@@ -162,8 +162,7 @@ This command generates the docs folder. Run this command if you have updated doc
 #### Documentation Deployment
 
 Documentation is automatically deployed to GitHub Pages via GitHub Actions when:
-- A new release is published
-- Changes are pushed to `main` branch (docs-related files)
+- Changes to the source, tutorials or docs build files are pushed to `main` branch
 - Manually triggered via workflow dispatch
 
 **First-time GitHub Pages Setup:**

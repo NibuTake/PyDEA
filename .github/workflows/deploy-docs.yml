@@ -4,14 +4,11 @@ on:
   # 手動実行を許可
   workflow_dispatch:
 
-  # releaseがpublishedされた時に実行
-  release:
-    types: [published]
-
-  # チュートリアルやドキュメント関連ファイルが更新された時に実行
+  # APIページはsrcのdocstringから作られるため、srcの更新時にも実行
   push:
     branches: [main]
     paths:
+      - "src/**"
       - "tutorials/**"
       - "_docs_src/**"
       - "build_docs.sh"
