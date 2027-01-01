@@ -16,7 +16,21 @@ def test_frontier_growth_and_catch_up():
     assert b.productivity_change == pytest.approx(1.8)
     assert b.efficiency_change == pytest.approx(1.5)
     assert b.technical_change == pytest.approx(1.2)
+    assert b.technical_change_factors == pytest.approx((1.2, 1.2))
     assert (b.d00, b.d01, b.d10, b.d11) == pytest.approx((0.5, 0.9, 5 / 12, 0.75))
+
+
+def test_frontier_can_retreat_and_advance_at_different_output_mixes():
+    x = np.ones((2, 2, 1))
+    y = np.array([[[2, 1], [4, 2]], [[1, 6], [2, 8]]])
+    row = malmquist_index(x, y, period_ids=["Z", "A"], unit_ids=[12, 3])[0]
+    assert (row.d00, row.d01, row.d10, row.d11) == pytest.approx((0.5, 3, 1, 0.75))
+    # The maximum feasible output multipliers change from 2 to 1 at
+    # the old mix and from 1/3 to 4/3 at the new mix.
+    assert row.technical_change_factors == pytest.approx((0.5, 4))
+    assert row.technical_change == pytest.approx(np.sqrt(2))
+    reverse = malmquist_index(x, y[::-1])[0]
+    assert reverse.technical_change_factors == pytest.approx((0.25, 2))
 
 
 def test_single_peer_with_different_binding_dimensions():
@@ -27,6 +41,7 @@ def test_single_peer_with_different_binding_dimensions():
     assert (p.d00, p.d01, p.d10, p.d11) == pytest.approx((1, 8, 6, 1))
     assert p.efficiency_change == pytest.approx(1)
     assert p.technical_change == pytest.approx(np.sqrt(8 / 6))
+    assert p.technical_change_factors == pytest.approx((1 / 6, 8))
     (reverse,) = malmquist_index(x[::-1] * [10, 1e-5], y[::-1] * [1e4, 0.1])
     assert reverse.productivity_change * p.productivity_change == pytest.approx(1)
 
@@ -45,6 +60,8 @@ def test_multiple_periods_changing_peers_and_decline():
             productivity[t + 1, j] / productivity[t, j]
         )
         assert p.technical_change == pytest.approx(best[t + 1] / best[t])
+        earlier, later = p.technical_change_factors
+        assert np.sqrt(earlier * later) == pytest.approx(p.technical_change)
         assert p.efficiency_change * p.technical_change == pytest.approx(
             p.productivity_change
         )
