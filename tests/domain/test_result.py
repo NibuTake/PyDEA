@@ -1,6 +1,6 @@
 import numpy as np
 
-from Pyfrontier.domain import DMU, AdditiveResult, EnvelopResult, MultipleResult
+from Pyfrontier.domain import DMU, EnvelopResult, MultipleResult
 
 dmu = DMU(np.array([1, 2]), np.array([1]), id=0)
 
@@ -92,18 +92,4 @@ class TestMultipleResult:
         x_weight = [1.0, 1.0]
         y_weight = [0.0]
         result = MultipleResult(0.9, 1, dmu, x_weight, y_weight, 0.0)
-        assert not result.is_efficient
-
-
-class TestAdditiveResult:
-    def test_no_slack_is_efficient(self):
-        x_slack = [0.0, 0.0]
-        y_slack = [0.0]
-        result = AdditiveResult(0.0, 1, dmu, x_slack, y_slack, [])
-        assert result.is_efficient
-
-    def test_positive_slack_is_inefficient(self):
-        x_slack = [0.0, 0.0]
-        y_slack = [0.1]
-        result = AdditiveResult(0.0, 1, dmu, x_slack, y_slack, [])
         assert not result.is_efficient

@@ -30,6 +30,22 @@ def test_additive_solve():
     assert slack_result == [([0.0, 2.0], [0.0])]
 
 
+def test_additive_target_uses_custom_observation_id():
+    model = AdditiveDEA("VRS")
+    model.fit(
+        np.array([[5.0, 4.0], [3.0, 3.0]]),
+        np.array([[1.0], [2.0]]),
+        index=np.array([71, 93]),
+        labels=np.array(["A", "B"]),
+    )
+    row = model.result[0]
+    target = row.virtual_dmu
+    assert row.id == 0
+    assert (target.id, target.label) == (71, "A")
+    np.testing.assert_allclose(target.input, [3.0, 3.0])
+    np.testing.assert_allclose(target.output, [2.0])
+
+
 def test_parallel_can_work_on_additive_model(sample_data):
     default_dea = AdditiveDEA("CRS")
     default_dea.fit(sample_data[["Day", "Cost"]].values, sample_data[["Ben"]].values)

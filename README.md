@@ -80,6 +80,29 @@ directions. Set `gx=inputs` and `gy=[0]` in this single-output example
 to measure the proportional input reduction instead. The default is VRS.
 CRS, NIRS and NDRS are also supported.
 
+## Additive targets (available from source)
+
+How much could unit A save on each input and gain in output? The additive
+model reports these changes in the original units. Use `virtual_dmu` to
+apply the reported slacks while retaining the observed ID and label.
+
+```python
+import numpy as np
+from Pyfrontier.frontier_model import AdditiveDEA
+
+model = AdditiveDEA("VRS")
+model.fit(
+    np.array([[5.0, 4.0], [3.0, 3.0]]),
+    np.array([[1.0], [2.0]]),
+    index=np.array([71, 93]),
+    labels=np.array(["A", "B"]),
+)
+target = model.result[0].virtual_dmu
+assert (target.id, target.label) == (71, "A")
+np.testing.assert_allclose(target.input, [3.0, 3.0])
+np.testing.assert_allclose(target.output, [2.0])
+```
+
 ## Slacks-based measure (available from source)
 
 Use `SBMDEA` to evaluate input excesses and output shortfalls together.
