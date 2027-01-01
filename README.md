@@ -20,16 +20,20 @@ pip install Pyfrontier
 
 ## Tutorial
 
-A brief example is provided below. For more information, please click [here](https://nibutake.github.io/PyDEA/tutorials/index.html#).
+Each row is a unit. Both units produce one unit of output, but the first
+uses twice as much input. Its input efficiency under constant returns
+to scale is 0.5. See the [worked example](tutorials/src/01_usecase/01_input_crs.py)
+for a case with multiple inputs.
 
 ```python
 import numpy as np
-from Pyfrontier.frontier_model import EnvelopeDEA
+from Pyfrontier.frontier_model import EnvelopDEA
 
-dea = EnvelopeDEA(frontier="CRS", orient="in")
-
+inputs = np.array([[2.0], [1.0]])
+outputs = np.array([[1.0], [1.0]])
+dea = EnvelopDEA(frontier="CRS", orient="in")
 dea.fit(inputs, outputs)
-dea.result
+print(dea.result[0].score)  # 0.5
 ```
 
 ### Can a coding agent save tokens without losing test quality?
