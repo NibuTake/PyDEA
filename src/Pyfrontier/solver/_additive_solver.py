@@ -12,6 +12,7 @@ from Pyfrontier.domain import (
     SlackWeight,
 )
 from Pyfrontier.solver._base import BaseSolver
+from Pyfrontier.solver._lp import solve
 
 
 class AdditiveSolver(BaseSolver):
@@ -85,7 +86,7 @@ class AdditiveSolver(BaseSolver):
             )
         )
         problem = self._define_problem(o, lambda_N, sx, sy)
-        problem.solve(pulp.PULP_CBC_CMD(msg=1, gapRel=1e-10, options=["revised"]))
+        solve(problem, msg=True, gap=1e-10, cbc_options=["revised"])
 
         return AdditiveResult(
             score=np.nan,

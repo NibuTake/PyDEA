@@ -7,6 +7,7 @@ from numpy.typing import ArrayLike
 from Pyfrontier.domain.network_link import Link
 from Pyfrontier.domain.network_savings import NetworkSavings as NetworkSavings
 from Pyfrontier.solver._links import _balance_links
+from Pyfrontier.solver._lp import solve
 
 
 def _matrix(values: ArrayLike, name: str) -> np.ndarray:
@@ -81,7 +82,7 @@ def nonradial_network_analysis(
         problem.setObjective(
             pulp.lpSum(pulp.lpDot(peers[s], x[:, s] / scale) for s in stages)
         )
-        status = problem.solve(pulp.PULP_CBC_CMD(msg=False))
+        status = solve(problem)
         if status != pulp.LpStatusOptimal:
             raise RuntimeError(
                 f"Network savings for row {row}: {pulp.LpStatus[status]}"

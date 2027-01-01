@@ -5,6 +5,7 @@ import pulp
 
 from Pyfrontier.domain import DMU, DMUSet, EnvelopResult, FrontierType, MultiProcessor
 from Pyfrontier.solver._base import BaseSolver, SolverTools
+from Pyfrontier.solver._lp import solve
 
 
 class EnvelopeSolver(BaseSolver):
@@ -127,9 +128,7 @@ class EnvelopeSolver(BaseSolver):
         # Use high-precision solver parameters for better numerical accuracy
         # gapRel: relative gap tolerance for optimality
         # ratioGap: primal-dual gap ratio (1e-12 for very high precision)
-        status = problem.solve(
-            pulp.PULP_CBC_CMD(msg=0, gapRel=1e-12, options=["ratio 1e-12"])
-        )
+        status = solve(problem, gap=1e-12, cbc_options=["ratio 1e-12"])
 
         if status != pulp.LpStatusOptimal:
             raise RuntimeError(f"Envelope DEA for row {o}: {pulp.LpStatus[status]}")
@@ -258,8 +257,6 @@ class SlackSolver(SolverTools):
         # gapRel: relative gap tolerance for optimality
         # ratio: primal-dual gap ratio (1e-12 for very high precision)
         # revised: use revised simplex method for better numerical stability
-        problem.solve(
-            pulp.PULP_CBC_CMD(msg=0, gapRel=1e-12, options=["revised", "ratio 1e-12"])
-        )
+        solve(problem, gap=1e-12, cbc_options=["revised", "ratio 1e-12"])
 
         return {"sx": [i.value() for i in sx], "sy": [r.value() for r in sy]}

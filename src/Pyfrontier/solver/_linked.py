@@ -7,6 +7,7 @@ from Pyfrontier.domain import Frontier, FrontierType
 from Pyfrontier.domain.linked_result import LinkedResult as LinkedResult
 from Pyfrontier.domain.network_link import Link as Link
 from Pyfrontier.solver._links import _balance_links
+from Pyfrontier.solver._lp import solve
 
 
 def solve_linked(
@@ -51,7 +52,7 @@ def solve_linked(
                 )
         _balance_links(problem, peers, links, i)
 
-        status = problem.solve(pulp.PULP_CBC_CMD(msg=False))
+        status = solve(problem)
         if status != pulp.LpStatusOptimal:
             raise RuntimeError(f"Linked DEA for row {i}: {pulp.LpStatus[status]}")
         weights = np.array([[v.value() for v in row] for row in peers], dtype=float)

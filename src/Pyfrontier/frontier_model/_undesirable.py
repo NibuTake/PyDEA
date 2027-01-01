@@ -7,6 +7,7 @@ from numpy.typing import ArrayLike
 from Pyfrontier.domain import Frontier, FrontierType
 from Pyfrontier.domain._weights import active_weights
 from Pyfrontier.frontier_model._directional_dea import _direction, _matrix
+from Pyfrontier.solver._lp import solve
 
 
 @dataclass(frozen=True)
@@ -94,7 +95,7 @@ def undesirable_analysis(
             lp += pulp.lpSum(total) <= 1
         elif frontier == "NDRS":
             lp += pulp.lpSum(total) >= 1
-        status = lp.solve(pulp.PULP_CBC_CMD(msg=False))
+        status = solve(lp)
         if status != pulp.LpStatusOptimal:
             raise RuntimeError(f"Undesirable DEA for row {i}: {pulp.LpStatus[status]}")
         score = max(0.0, beta.value())

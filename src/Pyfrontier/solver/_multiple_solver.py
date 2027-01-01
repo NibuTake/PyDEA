@@ -11,6 +11,7 @@ from Pyfrontier.domain import (
 )
 from Pyfrontier.domain.dmu import DMU
 from Pyfrontier.solver._base import BaseSolver
+from Pyfrontier.solver._lp import solve
 from Pyfrontier.solver._models import Bias
 
 
@@ -96,7 +97,7 @@ class MultipleSolver(BaseSolver):
 
         problem = self._apply_assurance_region(problem, mu, nu)
 
-        problem.solve(pulp.PULP_CBC_CMD(msg=1, gapRel=1e-10, options=["revised"]))
+        solve(problem, msg=True, gap=1e-10, cbc_options=["revised"])
 
         if problem.objective is None:
             raise RuntimeError("Missing multiplier objective")

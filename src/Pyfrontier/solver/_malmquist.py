@@ -1,6 +1,8 @@
 import numpy as np
 import pulp
 
+from Pyfrontier.solver._lp import solve
+
 
 def output_distances(
     reference_x: np.ndarray,
@@ -19,7 +21,7 @@ def output_distances(
             problem += pulp.lpDot(peers, column) <= 1
         for column in (reference_y / outputs).T:
             problem += pulp.lpDot(peers, column) >= scale
-        status = problem.solve(pulp.PULP_CBC_CMD(msg=False))
+        status = solve(problem)
         if status != pulp.LpStatusOptimal:
             raise RuntimeError(
                 f"Malmquist distance for row {i}: {pulp.LpStatus[status]}"

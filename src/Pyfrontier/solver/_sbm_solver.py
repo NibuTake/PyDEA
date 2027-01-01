@@ -5,6 +5,7 @@ import pulp
 
 from Pyfrontier.domain import DMU, DMUSet, FrontierType, MultiProcessor, SBMResult
 from Pyfrontier.solver._base import BaseSolver
+from Pyfrontier.solver._lp import solve
 
 
 class SBMSolver(BaseSolver):
@@ -41,7 +42,7 @@ class SBMSolver(BaseSolver):
         elif self.frontier == "NDRS":
             problem += pulp.lpSum(peers) >= t
 
-        status = problem.solve(pulp.PULP_CBC_CMD(msg=False))
+        status = solve(problem)
         if status != pulp.LpStatusOptimal:
             raise RuntimeError(f"SBM for row {o}: {pulp.LpStatus[status]}")
         scale = t.value()

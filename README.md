@@ -18,6 +18,11 @@ This module is provided by [PyPI](https://pypi.org/project/Pyfrontier/).
 pip install Pyfrontier
 ```
 
+Linear programs are solved with the CBC bundled with PuLP 3. Where it does
+not run, such as on Apple Silicon without Rosetta, HiGHS is used instead.
+Slacks, weights and `is_efficient` can differ between the two solvers, so
+compare results only when they come from the same one.
+
 ## Tutorial
 
 Each row is a unit. Both units produce one unit of output, but the first

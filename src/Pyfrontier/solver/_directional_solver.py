@@ -11,6 +11,7 @@ from Pyfrontier.domain import (
     MultiProcessor,
 )
 from Pyfrontier.solver._base import BaseSolver
+from Pyfrontier.solver._lp import solve
 
 
 class DirectionalSolver(BaseSolver):
@@ -53,7 +54,7 @@ class DirectionalSolver(BaseSolver):
         elif self.frontier == "NDRS":
             problem += pulp.lpSum(weights) >= 1
 
-        status = problem.solve(pulp.PULP_CBC_CMD(msg=False))
+        status = solve(problem)
         if status != pulp.LpStatusOptimal:
             raise RuntimeError(f"Directional DEA for row {o}: {pulp.LpStatus[status]}")
 

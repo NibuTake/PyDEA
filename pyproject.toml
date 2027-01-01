@@ -26,7 +26,11 @@ classifiers = [
 ]
 dependencies = [
     "numpy>=1.21",
-    "pulp>=2.6.0",
+    # PuLP 4 creates variables through the problem, returns a statistics object
+    # from solve() and no longer ships CBC.
+    "pulp>=2.6.0,<4",
+    # PuLP 3 ships only an x86_64 CBC for macOS, which needs Rosetta.
+    "highspy>=1.7.2; sys_platform == 'darwin' and platform_machine == 'arm64'",
 ]
 
 [project.urls]
