@@ -78,7 +78,7 @@ testpaths = ["tests"]
 [tool.ruff]
 target-version = "py38"
 src = ["src"]
-include = ["src/**/*.py", "tests/**/*.py"]
+include = ["src/**/*.py", "tests/**/*.py", "tools/**/*.py"]
 
 [tool.ruff.lint]
 select = [
@@ -91,7 +91,7 @@ select = [
 "tests/**/*.py" = ["ANN"]
 
 [tool.ty.src]
-include = ["src", "tests"]
+include = ["src", "tests", "tools"]
 
 [tool.ty.rules]
 possibly-unresolved-reference = "error"

@@ -1,10 +1,11 @@
 from dataclasses import dataclass
-from typing import List, Literal, Optional, Sequence, Tuple, Union
+from typing import Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 from numpy.typing import ArrayLike
 
 from Pyfrontier.domain import EnvelopResult, FrontierType
+from Pyfrontier.domain._weights import active_weights
 from Pyfrontier.frontier_model._dea import EnvelopDEA
 from Pyfrontier.frontier_model._panel import Identifier, _ids, _panel
 
@@ -25,6 +26,26 @@ class WindowResult:
     unit: Identifier
     result: EnvelopResult
 
+    def reference_weights(
+        self, *, threshold: float = 0.0
+    ) -> Dict[Tuple[int, int], float]:
+        """Map original (period, unit) positions to peer intensities.
+
+        Positions are zero-based, even with custom IDs. Each call returns a
+        new dictionary. Keep weights strictly above the finite, nonnegative
+        threshold without rescaling them.
+        """
+        weights = active_weights(self.result.weights, threshold)
+        self._unit_count()
+        return {self.peer_position(k): value for k, value in weights}
+
+    def _unit_count(self) -> int:
+        width = self.stop - self.start
+        count = len(self.result.weights)
+        if width <= 0 or not count or count % width:
+            raise ValueError("weights must form a balanced window")
+        return count // width
+
     def peer_position(self, index: Union[int, np.integer]) -> Tuple[int, int]:
         """Return the zero-based panel positions of a local weight.
 
@@ -37,10 +58,7 @@ class WindowResult:
         count = len(self.result.weights)
         if not 0 <= k < count:
             raise IndexError("index outside window weights")
-        width = self.stop - self.start
-        if width <= 0 or count % width:
-            raise ValueError("weights must form a balanced window")
-        offset, unit = divmod(k, count // width)
+        offset, unit = divmod(k, self._unit_count())
         return self.start + offset, unit
 
 

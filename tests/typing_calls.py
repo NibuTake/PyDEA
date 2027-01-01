@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, Dict, Tuple
 
 from Pyfrontier.frontier_model import (
+    SBMDEA,
     conditional_analysis,
     fdh_paths,
     network_analysis,
@@ -23,6 +24,13 @@ if TYPE_CHECKING:
     peer: int = path.peer_at(1)
 
     window = window_analysis([x], [x], 1)[0]
+    panel_weights: Dict[Tuple[int, int], float] = window.reference_weights(
+        threshold=0.2
+    )
+    window.reference_weights(0.0)  # ty: ignore[too-many-positional-arguments]
+    sbm = SBMDEA().result[0]
+    sbm_weights: Dict[int, float] = sbm.reference_weights(threshold=0.1)
+    sbm.reference_weights(0.0)  # ty: ignore[too-many-positional-arguments]
     position: Tuple[int, int] = window.peer_position(0)
     window.peer_position(0.5)  # ty: ignore[invalid-argument-type]
 

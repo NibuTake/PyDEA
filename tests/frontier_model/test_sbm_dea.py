@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -21,6 +23,8 @@ def test_nonradial_projection_and_original_units():
     assert target.output == pytest.approx([1, 6])
     assert result.id == 0 and target.id == 12
     assert result.label == target.label == "a"
+    assert result.reference_weights() == pytest.approx({1: 1.0})
+    assert peer.reference_weights() == pytest.approx({1: 1.0})
     assert peer.is_efficient
     assert peer.score == pytest.approx(1)
 
@@ -90,3 +94,25 @@ def test_invalid_data(overrides):
     data = dict(inputs=[[2], [3]], outputs=[[1], [2]])
     with pytest.raises(ValueError):
         SBMDEA().fit(**{**data, **overrides})
+
+
+def test_reference_weights_use_recovered_crs_intensities():
+    model = SBMDEA("CRS")
+    model.fit([[1], [2], [4]], [[1], [4], [5]], index=[25, 9, 36])
+    first, _, last = model.results
+    selected = first.reference_weights()
+    assert selected == pytest.approx({1: 0.25})
+    assert last.reference_weights() == pytest.approx({1: 1.25})
+    selected.clear()
+    assert first.reference_weights() == pytest.approx({1: 0.25})
+    assert first.reference_weights(threshold=first.weights[1]) == {}
+    for bad in (-0.1, np.nan, np.inf, -np.inf):
+        with pytest.raises(ValueError, match="threshold"):
+            first.reference_weights(threshold=bad)
+
+
+def test_reference_threshold_preserves_sparse_positions():
+    model = SBMDEA("CRS")
+    model.fit(np.ones((6, 1)), np.ones((6, 1)))
+    row = replace(model.result[0], weights=[0.0, 0.25, 0.5, 0.0, 0.0, 0.75])
+    assert row.reference_weights(threshold=0.25) == {2: 0.5, 5: 0.75}

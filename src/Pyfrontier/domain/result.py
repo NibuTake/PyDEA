@@ -1,10 +1,11 @@
 import abc
 from dataclasses import dataclass
-from typing import List, Literal, Optional
+from typing import Dict, List, Literal, Optional
 
 import numpy as np
 
 from Pyfrontier.domain import DMU
+from Pyfrontier.domain._weights import active_weights
 
 
 @dataclass(frozen=True)
@@ -190,6 +191,15 @@ class SBMResult(BaseResult):
     y_slack: List[float]
     weights: List[float]
     label: Optional[str] = None
+
+    def reference_weights(self, *, threshold: float = 0.0) -> Dict[int, float]:
+        """Map zero-based input row positions to recovered SBM intensities.
+
+        Keys are independent of custom IDs and labels. Each call returns a
+        new dictionary. Keep weights strictly above the finite, nonnegative
+        threshold without rescaling them.
+        """
+        return dict(active_weights(self.weights, threshold))
 
     @property
     def is_efficient(self) -> bool:
