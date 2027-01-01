@@ -1,24 +1,12 @@
-from dataclasses import dataclass
-from typing import Sequence, Tuple, Union
+from typing import Sequence, Union
 
 import numpy as np
 import pulp
 from numpy.typing import ArrayLike
 
 from Pyfrontier.domain.network_link import Link
+from Pyfrontier.domain.network_savings import NetworkSavings as NetworkSavings
 from Pyfrontier.solver._links import _balance_links
-
-
-@dataclass(frozen=True)
-class NetworkSavings:
-    """Absolute input reductions and one joint optimum, in original cost units."""
-
-    id: int
-    stage_savings: Tuple[float, ...]
-    total_saving: float
-    projected_costs: np.ndarray
-    weights: np.ndarray
-    targets: Tuple[np.ndarray, ...]
 
 
 def _matrix(values: ArrayLike, name: str) -> np.ndarray:
