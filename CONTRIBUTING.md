@@ -37,6 +37,12 @@ Use exact Python names. Without `--tests`, the tool looks for the listed
 symbols in test expressions. It parses source without importing the package.
 It cannot resolve aliases or distinguish unrelated uses of the same name.
 
+To check the stored fields before reading a long result class, use
+`python tools/lookup.py NetworkSavings --fields-only`. This lists direct
+annotated names and keeps test paths. It omits inherited fields and class
+docstrings. Name a method explicitly to include its body or drop the flag
+to read the full definition.
+
 To include the shared weight filter and a model test in the same read, try
 
 ```sh
@@ -46,8 +52,9 @@ python tools/lookup.py DirectionalResult reference_weights active_weights --test
 Among files that reference the model, `--show-test` includes the source
 only when exactly one filename after `test_` matches the start of the
 model name (ignoring case and underscores). Check the listed paths if
-the match is missing or ambiguous. For peer weights, test a sparse
-example with a weight equal to the threshold before reading more files.
+the match is missing or ambiguous.
+
+Peer test: weights [0, 0.25, 0.75], threshold 0.25 gives {2: 0.75}.
 
 When you know a public symbol, find its definition and related tests
 together. From the repository root, try the following command.

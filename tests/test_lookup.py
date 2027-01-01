@@ -85,3 +85,39 @@ def test_show_model_test_from_cli():
     assert "def active_weights" in result
     assert "test_directional_dea.py:1" in result
     assert "def test_reduce_one_input_with_a_fixed_output" in result
+
+
+def test_fields_view_is_local_and_preserves_multi_line_annotations():
+    lookup = runpy.run_path(str(TOOL))["lookup"]
+    source = (
+        "raise RuntimeError('never import')\n"
+        "class Parent:\n    inherited: str\n"
+        "class Plan(Parent):\n"
+        "    weights: list[\n        float\n    ]\n"
+        "    count: int = 1\n"
+        "    def method(self):\n        local: int\n"
+        "def helper(): pass\n"
+    )
+    files = {"src/Pyfrontier/plan.py": source}
+    default = lookup(files, ["Plan"], None)
+    assert "def method" in default
+    brief = lookup(files, ["Plan", "helper"], None, fields_only=True)
+    assert "plan.py:4  Plan (declared fields)" in brief
+    assert "weights: list[\n        float\n    ]" in brief
+    assert "count: int = 1" in brief
+    assert "inherited" not in brief and "local" not in brief
+    assert "def method" not in brief and "def helper" in brief
+    mixed = lookup(files, ["Plan", "method"], None, fields_only=True)
+    assert "Plan.method" in mixed
+    assert mixed.count("def method") == 1
+
+
+def test_fields_cli_preserves_test_paths(tmp_path):
+    answer = subprocess.check_output(
+        [sys.executable, str(TOOL), "NetworkSavings", "--fields-only"],
+        cwd=tmp_path,
+        text=True,
+    )
+    assert "weights: np.ndarray" in answer
+    assert "def savings_against" not in answer
+    assert "tests/test_nonradial_network.py" in answer

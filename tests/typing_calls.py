@@ -59,6 +59,9 @@ if TYPE_CHECKING:
     savings.savings_against([2, 2], relative=True)
     savings.savings_against([2, 2], True)  # ty: ignore[too-many-positional-arguments]
     bound: float = savings.stage_savings[0]
+    shares: Dict[int, float] = savings.reference_weights(0, threshold=0.01)
+    savings.reference_weights(0.5)  # ty: ignore[invalid-argument-type]
+    savings.reference_weights(0, 0.01)  # ty: ignore[too-many-positional-arguments]
     nonradial_network_analysis(x, [x, x], [z], 0)  # ty: ignore[too-many-positional-arguments, missing-argument]
 
     plan = network_analysis(x, x, x)[0]

@@ -319,6 +319,7 @@ flow = [[1], [0], [2]]
 plan = nonradial_network_analysis(costs, [output, output], [flow], target=0)
 print(plan.stage_savings)  # (8.0, 8.0)
 print(plan.total_saving)   # 9.0
+print(plan.reference_weights(0))  # first stage of the joint plan
 print(plan.savings_against(costs[0]).sum())  # 9.0, allocated across stages
 print(plan.savings_against(costs[0], relative=True))  # fractions by stage
 ```
@@ -326,7 +327,10 @@ print(plan.savings_against(costs[0], relative=True))  # fractions by stage
 Use `savings_against` with any finite nonnegative baseline vector to
 compare the same joint plan against different budgets. Negative values
 indicate overruns. Relative comparisons require strictly positive costs.
-The allocation may vary across joint optima.
+The allocation may vary across joint optima. For each zero-based stage,
+`reference_weights(stage, threshold=0.0)` maps the original row positions
+to shares in that joint plan. It keeps values strictly above the cutoff
+without rescaling. The separate stage bounds may use different peers.
 
 For a serial network with K stages, pass one cost column per stage in a
 common unit, K output matrices and K - 1 intermediate matrices. Use finite

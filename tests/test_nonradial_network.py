@@ -123,3 +123,50 @@ def test_joint_savings_against_alternative_baseline():
 def test_joint_savings_baseline_validation(bad):
     with pytest.raises(ValueError):
         example_plan().savings_against(bad)
+
+
+def test_reference_weights_reconstruct_joint_costs_and_flows():
+    plan = nonradial_network_analysis(X, [Y, Y], [Z], target=0)
+    for stage in range(2):
+        shares = plan.reference_weights(stage)
+        assert sum(shares.values()) == pytest.approx(1)
+        cost = sum(X[i, stage] * w for i, w in shares.items())
+        assert cost == pytest.approx(plan.projected_costs[stage])
+        flow = sum(Z[i, 0] * w for i, w in shares.items())
+        assert flow == pytest.approx(plan.targets[0][0])
+
+
+def test_reference_weights_preserve_positions_and_scale():
+    plan = NetworkSavings(
+        2,
+        (0.0, 0.0),
+        0.0,
+        np.ones(2),
+        np.array([[1, 0, 0], [0, 0.25, 0.75]], dtype=np.float32),
+        (np.ones(1),),
+    )
+    assert plan.reference_weights(0) == {0: 1.0}
+    shares = plan.reference_weights(np.int64(1), threshold=0.25)
+    assert shares == {2: 0.75}
+    assert all(type(i) is int and type(w) is float for i, w in shares.items())
+    shares.clear()
+    assert plan.reference_weights(1) == {1: 0.25, 2: 0.75}
+    assert plan.reference_weights(1, threshold=0.75) == {}
+
+
+@pytest.mark.parametrize("stage", [True, np.bool_(False), 1.0, "0", None])
+def test_reference_weights_reject_invalid_stage_types(stage):
+    with pytest.raises(TypeError, match="stage"):
+        example_plan().reference_weights(stage)
+
+
+@pytest.mark.parametrize("stage", [-1, 2, np.uint64(2**64 - 1)])
+def test_reference_weights_reject_stages_outside_plan(stage):
+    with pytest.raises(IndexError, match="stage"):
+        example_plan().reference_weights(stage)
+
+
+@pytest.mark.parametrize("threshold", [-0.1, np.nan, np.inf, -np.inf])
+def test_reference_weights_reject_invalid_cutoffs(threshold):
+    with pytest.raises(ValueError, match="threshold"):
+        example_plan().reference_weights(0, threshold=threshold)
