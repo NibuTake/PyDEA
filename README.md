@@ -367,6 +367,7 @@ x, y = [[1], [4], [2]], [[1], [1], [1]]
 z = [[0], [5], [5]]
 local = conditional_analysis(x, y, z, bandwidth=0)
 print(local[1].peers, local[1].result.score)  # (1, 2) and 0.5
+assert local[1].reference_weights() == {2: 1.0}
 pooled = conditional_analysis(x, y, z, bandwidth=5)
 print(pooled[1].result.score)  # 0.25
 ```
@@ -376,7 +377,12 @@ Each unit is compared with rows within its environmental bandwidth in
 an exact match. A vector sets separate radii in the original units. Use
 `frontier="FDH"` for an observed benchmark or the default VRS to allow
 convex combinations within the neighborhood. Weight k corresponds to
-`peers[k]`. Check several bandwidths and report the neighborhood sizes.
+`peers[k]`. Use `reference_weights()` for a dictionary mapping original
+row positions to positive weights. Here row 2 is the only reference for
+row 1. Set `threshold=0.01` to keep only weights strictly above 0.01.
+The method preserves solver values, which need not sum to one.
+
+Check several bandwidths and report the neighborhood sizes.
 An isolated observation is efficient by construction. Conditioning alone
 does not establish the effect of changing the environment.
 

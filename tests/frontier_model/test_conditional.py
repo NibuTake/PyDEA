@@ -43,6 +43,38 @@ def test_distinguishes_observed_peers_from_mixtures():
     assert fdh.result.weights == pytest.approx([1, 0, 0])
 
 
+def test_reference_weights_use_original_rows_and_omit_zero_weights():
+    row = conditional_analysis(X, Y, Z, [1, 0])[-1]
+    assert row.peers == (0, 2, 3)
+    weights = row.reference_weights()
+    assert weights == pytest.approx({0: 0.5, 2: 0.5})
+    assert row.reference_weights(threshold=0.5) == {}
+    weights.clear()
+    assert row.reference_weights() == pytest.approx({0: 0.5, 2: 0.5})
+
+
+def test_reference_weights_keep_self_and_do_not_normalize_crs():
+    isolated = conditional_analysis(X, Y, Z, [1, 0], frontier="FDH")[1]
+    assert isolated.reference_weights() == {1: 1.0}
+    row = conditional_analysis([[1], [2]], [[1], [4]], [[0], [0]], 0, frontier="CRS")[0]
+    assert row.reference_weights() == pytest.approx({1: 0.25})
+    assert row.reference_weights(threshold=0.25) == {}
+
+
+@pytest.mark.parametrize("threshold", [-0.01, np.nan, np.inf, -np.inf])
+def test_reference_weights_reject_invalid_thresholds(threshold):
+    row = conditional_analysis(X, Y, Z, 0, frontier="FDH")[0]
+    with pytest.raises(ValueError, match="threshold"):
+        row.reference_weights(threshold=threshold)
+
+
+def test_reference_weights_require_one_weight_per_peer():
+    row = conditional_analysis(X, Y, Z, 0, frontier="FDH")[0]
+    row.result.weights.clear()
+    with pytest.raises(ValueError, match="weight"):
+        row.reference_weights()
+
+
 def test_width_changes_score_and_preserves_local_positions():
     x, y, z = [[1], [4], [2]], [[1], [1], [1]], [[0], [5], [5]]
     local = conditional_analysis(x, y, z, 0)
