@@ -21,8 +21,10 @@ pip install Pyfrontier
 Linear programs are solved with the CBC bundled with PuLP 3, or with HiGHS
 where there is none that runs: PuLP 4, which pip installs on Python 3.12
 and later, and Apple Silicon without Rosetta.
-Weights can differ between the two when the optimum is not unique, and
-scores and slacks in their last digits.
+Weights and slacks can differ between the two when the optimum is not
+unique, and scores in their last digits. HiGHS is more precise: with CBC,
+`is_efficient` can be wrong when values in a column span several orders of
+magnitude, and `MultipleDEA` scores when values are around 1e7.
 
 ## Tutorial
 

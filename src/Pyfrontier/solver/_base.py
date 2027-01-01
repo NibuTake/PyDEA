@@ -6,7 +6,8 @@ import numpy as np
 from Pyfrontier.domain.result import BaseResult
 
 # Slacks below this share of the unit's own value are solver noise. CBC returns
-# eight significant digits, and noise on efficient units stays below 1e-7.
+# eight significant digits. Noise on efficient units stays below 1e-7 unless a
+# column spans several orders of magnitude, where CBC can exceed this limit.
 _SLACK_TOLERANCE = 1e-6
 
 
