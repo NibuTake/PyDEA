@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -26,11 +28,32 @@ def test_against_independent_fits(width, frontier, orient):
             assert row.period == dates[start + k // 2]
             assert row.unit == names[k % 2]
             assert row.result.id == k
+            assert row.peer_position(k) == (start + k // 2, k % 2)
             assert row.result.orientation == orient
             assert row.result.score == pytest.approx(expected.score)
             assert row.result.weights == pytest.approx(expected.weights)
             assert row.result.x_slack == pytest.approx(expected.x_slack)
             assert row.result.y_slack == pytest.approx(expected.y_slack)
+
+
+def test_peer_positions_in_later_window():
+    panel = np.ones((3, 3, 1))
+    row = window_analysis(panel, panel, 2, period_ids=["C", "B", "A"])[6]
+    assert row.peer_position(0) == (1, 0)
+    assert row.peer_position(2) == (1, 2)
+    assert row.peer_position(np.int32(3)) == (2, 0)
+    last = row.peer_position(np.uint64(5))
+    assert last == (2, 2)
+    assert all(type(value) is int for value in last)
+    for index in (-1, 6, np.uint64(2**64 - 1)):
+        with pytest.raises(IndexError):
+            row.peer_position(index)
+    for stop in (row.start, row.start + 4):
+        with pytest.raises(ValueError):
+            replace(row, stop=stop).peer_position(0)
+    for invalid in (True, False, np.bool_(True), 1.0, "1", None):
+        with pytest.raises(TypeError):
+            row.peer_position(invalid)  # ty: ignore[invalid-argument-type]
 
 
 def test_same_observation_changes_with_peers():

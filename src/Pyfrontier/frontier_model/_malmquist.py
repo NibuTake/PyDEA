@@ -4,7 +4,7 @@ from typing import List, Optional, Sequence
 import numpy as np
 from numpy.typing import ArrayLike
 
-from Pyfrontier.frontier_model._window import Identifier, _ids, _panel
+from Pyfrontier.frontier_model._panel import Identifier, _ids, _panel
 from Pyfrontier.solver._malmquist import output_distances
 
 

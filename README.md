@@ -224,6 +224,7 @@ rows = window_analysis(
 )
 print([(r.start, r.result.score) for r in rows if r.period == "Feb"])
 # [(0, 0.5), (1, 0.25)]
+assert rows[2].peer_position(1) == (2, 0)  # March, unit A in the original panel
 ```
 
 February has the same input in both windows. Its benchmark improves

@@ -1,13 +1,12 @@
 from dataclasses import dataclass
-from typing import List, Literal, Optional, Sequence, Union
+from typing import List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 from numpy.typing import ArrayLike
 
 from Pyfrontier.domain import EnvelopResult, FrontierType
 from Pyfrontier.frontier_model._dea import EnvelopDEA
-
-Identifier = Union[int, str]
+from Pyfrontier.frontier_model._panel import Identifier, _ids, _panel
 
 
 @dataclass(frozen=True)
@@ -16,7 +15,8 @@ class WindowResult:
 
     period and unit are the original identifiers. The underlying result
     uses local, period-major row numbers. Its weight at index k refers to
-    period position start + k // N and unit position k % N.
+    period position start + k // N and unit position k % N. The number
+    of units per period is N = len(result.weights) // (stop - start).
     """
 
     start: int
@@ -25,34 +25,23 @@ class WindowResult:
     unit: Identifier
     result: EnvelopResult
 
+    def peer_position(self, index: Union[int, np.integer]) -> Tuple[int, int]:
+        """Return the zero-based panel positions of a local weight.
 
-def _panel(values: ArrayLike, name: str) -> np.ndarray:
-    panel = np.array(values, dtype=float, copy=True)
-    if panel.ndim != 3 or not panel.size:
-        raise ValueError(f"{name} must have nonempty (period, unit, feature) axes")
-    if not np.isfinite(panel).all() or (panel <= 0).any():
-        raise ValueError(f"{name} must be finite and strictly positive")
-    return panel
-
-
-def _ids(
-    ids: Optional[Sequence[Identifier]], length: int, name: str
-) -> Sequence[Identifier]:
-    if ids is None:
-        return range(length)
-    if isinstance(ids, (str, bytes)) or len(ids) != length:
-        raise ValueError(f"{name} must have length {length}")
-    values: List[Identifier] = []
-    for value in ids:
-        if isinstance(value, str):
-            values.append(value)
-        elif isinstance(value, (int, np.integer)) and not isinstance(value, bool):
-            values.append(int(value))
-        else:
-            raise ValueError(f"{name} must contain integers or strings")
-    if len(set(values)) != length:
-        raise ValueError(f"{name} must be unique")
-    return values
+        Labels are not used. Non-integers and booleans raise TypeError.
+        Negative indices and indices past the last weight raise IndexError.
+        """
+        if isinstance(index, bool) or not isinstance(index, (int, np.integer)):
+            raise TypeError("index must be an integer")
+        k = int(index)
+        count = len(self.result.weights)
+        if not 0 <= k < count:
+            raise IndexError("index outside window weights")
+        width = self.stop - self.start
+        if width <= 0 or count % width:
+            raise ValueError("weights must form a balanced window")
+        offset, unit = divmod(k, count // width)
+        return self.start + offset, unit
 
 
 def window_analysis(

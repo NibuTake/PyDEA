@@ -1,6 +1,11 @@
-from typing import TYPE_CHECKING, Dict
+from typing import TYPE_CHECKING, Dict, Tuple
 
-from Pyfrontier.frontier_model import conditional_analysis, fdh_paths, order_m
+from Pyfrontier.frontier_model import (
+    conditional_analysis,
+    fdh_paths,
+    order_m,
+    window_analysis,
+)
 
 if TYPE_CHECKING:
     x = [[1.0], [2.0]]
@@ -13,6 +18,10 @@ if TYPE_CHECKING:
     order_m(x, x, 1, orient="in")
     path = fdh_paths(x, x, min_outputs=[1.0])[0]
     peer: int = path.peer_at(1)
+
+    window = window_analysis([x], [x], 1)[0]
+    position: Tuple[int, int] = window.peer_position(0)
+    window.peer_position(0.5)  # ty: ignore[invalid-argument-type]
 
     # The unused-ignore-comment rule fails if these invalid calls become accepted.
     conditional_analysis(x, x, z, 0.0, frontier="unknown")  # ty: ignore[invalid-argument-type]
