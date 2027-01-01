@@ -39,6 +39,11 @@ to compare prompt and completion savings, see why averaging policies can
 hide a quality failure, and select an observed policy for a follow-up trial.
 The example uses synthetic data.
 
+[Compare repair rules on paired drafts](tutorials/src/02_advanced/02_repair_rules.py)
+to see how much of a hindsight saving survives when a decision can only
+use information available before repair. The example checks each defect
+separately and evaluates the selected rule on a fresh batch.
+
 ## Directional distance (available from source)
 
 Use `DirectionalDEA` to measure how far a unit can move in a chosen direction.
