@@ -33,8 +33,25 @@ class FDHPath:
         return self.path[self.layer - level]
 
 
+def _bounds(values: ArrayLike, size: int, name: str) -> np.ndarray:
+    message = f"{name} must have {size} finite nonnegative bounds in a vector"
+    try:
+        if np.iscomplexobj(values):
+            raise ValueError(message)
+        bounds = np.asarray(values, dtype=float)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(message) from exc
+    if bounds.shape != (size,) or not np.isfinite(bounds).all() or (bounds < 0).any():
+        raise ValueError(message)
+    return bounds
+
+
 def fdh_paths(
-    inputs: ArrayLike, outputs: ArrayLike, *, min_outputs: Optional[ArrayLike] = None
+    inputs: ArrayLike,
+    outputs: ArrayLike,
+    *,
+    min_outputs: Optional[ArrayLike] = None,
+    max_inputs: Optional[ArrayLike] = None,
 ) -> List[FDHPath]:
     """Choose the nearest dominating observation one FDH layer at a time.
 
@@ -48,32 +65,29 @@ def fdh_paths(
     zero. Ties favor the earliest original row. Distances are local to a
     step. The final peer need not be the closest on the first frontier.
 
-    Optionally supply a 1D min_outputs vector with one finite nonnegative
-    lower bound per output. Only observations meeting every bound (including
-    equality) enter the layers and distance calculation. Zero leaves a
-    column unrestricted. All data are validated before filtering.
+    Optionally cap each input with max_inputs or require minimum outputs
+    with min_outputs, or supply both. Use a finite nonnegative 1D vector
+    on each specified side. Only rows satisfying every bound, including
+    equality, enter the layers and distance calculation. A zero output
+    floor is unrestricted. A zero input cap excludes every row because
+    inputs are strictly positive. Validate all data before filtering.
 
     Returns eligible rows in original order, or an empty list if none
     qualify. Both id and path retain original row positions. The algorithm
     compares each pair of rows, without building a full distance matrix.
     """
     units = positive_units(inputs, outputs, None, None)
-    costs = np.column_stack((units.inputs, -units.outputs))
-    ids = list(range(units.N))
+    eligible = np.ones(units.N, dtype=bool)
     if min_outputs is not None:
-        floor = np.asarray(min_outputs, dtype=float)
-        if (
-            floor.shape != (units.outputs.shape[1],)
-            or not np.isfinite(floor).all()
-            or (floor < 0).any()
-        ):
-            raise ValueError(
-                "min_outputs must have one finite nonnegative bound per output"
-            )
-        ids = np.flatnonzero((units.outputs >= floor).all(axis=1)).tolist()
-        if not ids:
-            return []
-        costs = costs[ids]
+        floor = _bounds(min_outputs, units.outputs.shape[1], "min_outputs")
+        eligible &= (units.outputs >= floor).all(axis=1)
+    if max_inputs is not None:
+        ceiling = _bounds(max_inputs, units.inputs.shape[1], "max_inputs")
+        eligible &= (units.inputs <= ceiling).all(axis=1)
+    ids = np.flatnonzero(eligible).tolist()
+    if not ids:
+        return []
+    costs = np.column_stack((units.inputs[eligible], -units.outputs[eligible]))
 
     ranges = np.ptp(costs, axis=0)
     ranges[ranges == 0] = 1.0

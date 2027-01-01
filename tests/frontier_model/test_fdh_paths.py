@@ -100,3 +100,36 @@ def test_invalid_min_outputs(limit):
 def test_output_floor_never_hides_invalid_data():
     with pytest.raises(ValueError, match="inputs"):
         fdh_paths([[0]], [[1]], min_outputs=[2])
+
+
+def test_input_limits_intersect_floors_before_building_paths():
+    x = np.array([[5, 1], [3, 4], [1, 8], [1, 2], [4, 5], [1, 1]])
+    y = np.array([[4], [3], [5], [5], [2], [1]])
+    cap = np.array([4, 5])
+    rows = fdh_paths(x, y, max_inputs=cap, min_outputs=[2])
+    assert [(r.id, r.path) for r in rows] == [(1, (1, 3)), (3, (3,)), (4, (4, 1, 3))]
+    np.testing.assert_array_equal(cap, [4, 5])
+    assert fdh_paths(x, y, max_inputs=[0, 5]) == []
+    assert fdh_paths(x, y, max_inputs=[5, 8]) == fdh_paths(x, y)
+
+
+def test_input_limit_changes_distance_ranges():
+    x = [[1, 100], [3, 1], [3, 100], [1, 1000]]
+    y = [[1]] * 4
+    assert fdh_paths(x, y)[2].path == (2, 1)
+    assert fdh_paths(x, y, max_inputs=[3, 100])[2].path == (2, 0)
+
+
+@pytest.mark.parametrize(
+    "bad", [[], 1, [[1]], [1, 2], [np.inf], [np.nan], [-1], [1j], [10**400]]
+)
+def test_invalid_input_cap_even_when_floor_excludes_all_rows(bad):
+    with pytest.raises(ValueError, match="max_inputs"):
+        fdh_paths([[1]], [[1]], max_inputs=bad, min_outputs=[2])
+
+
+def test_zero_budget_still_validates_floor_and_data():
+    with pytest.raises(ValueError, match="min_outputs"):
+        fdh_paths([[1]], [[1]], max_inputs=[0], min_outputs=[-1])
+    with pytest.raises(ValueError, match="outputs"):
+        fdh_paths([[1]], [[np.nan]], max_inputs=[0])

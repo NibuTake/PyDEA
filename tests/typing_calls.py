@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     conditional_analysis(x, x, z, [0.0], frontier="CRS", orient="in")
     order_m(x, x, 2, orient="out", environment=z, bandwidth=0.0)
     order_m(x, x, 1, orient="in")
+    fdh_paths(x, x, max_inputs=[2.0], min_outputs=[1.0])
     path = fdh_paths(x, x, min_outputs=[1.0])[0]
     peer: int = path.peer_at(1)
 

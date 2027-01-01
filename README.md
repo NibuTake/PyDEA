@@ -199,11 +199,21 @@ rows = fdh_paths([[1], [6], [4]], [[2], [4], [5]], min_outputs=[4])
 assert [(row.id, row.path) for row in rows] == [(1, (1, 2)), (2, (2,))]
 ```
 
+You can also limit resource use with one ceiling per input. Here the
+budget admits a row that spends exactly four units.
+
+```python
+from Pyfrontier.frontier_model import fdh_paths
+
+rows = fdh_paths([[1], [6], [4]], [[2], [4], [5]], min_outputs=[4], max_inputs=[4])
+assert [row.id for row in rows] == [2]
+```
+
 Only rows meeting every bound enter the layers and the distance ranges.
-IDs still refer to the original data, so use `row.id` to look up an
-observation. The list is empty if no row qualifies. Supply a vector of
-finite nonnegative bounds, using zero for unrestricted columns. The
-input and output data themselves must still be strictly positive.
+IDs still refer to the original data. Omit either vector for no limit on
+that side. Supply finite nonnegative bounds. A zero output floor leaves
+that column unrestricted. A zero input ceiling gives an empty list
+because input and output data must be strictly positive.
 
 ## Super-efficiency rankings (available from source)
 
