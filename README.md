@@ -158,6 +158,23 @@ independent validation. Use finite, strictly positive matrices and
 comparable tasks. See [stepwise benchmarking in DEA](https://www.mdpi.com/2071-1050/8/7/600)
 for background on intermediate targets.
 
+A low-cost row can reach layer one even when its output is too low to
+be a useful target. Set a lower bound for each output before comparing
+peers. For example, require at least four passing checks out of five.
+
+```python
+from Pyfrontier.frontier_model import fdh_paths
+
+rows = fdh_paths([[1], [6], [4]], [[2], [4], [5]], min_outputs=[4])
+assert [(row.id, row.path) for row in rows] == [(1, (1, 2)), (2, (2,))]
+```
+
+Only rows meeting every bound enter the layers and the distance ranges.
+IDs still refer to the original data, so use `row.id` to look up an
+observation. The list is empty if no row qualifies. Supply a vector of
+finite nonnegative bounds, using zero for unrestricted columns. The
+input and output data themselves must still be strictly positive.
+
 ## Super-efficiency rankings (available from source)
 
 ```python

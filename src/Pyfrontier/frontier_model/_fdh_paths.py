@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -20,7 +20,9 @@ class FDHPath:
     path: Tuple[int, ...]
 
 
-def fdh_paths(inputs: ArrayLike, outputs: ArrayLike) -> List[FDHPath]:
+def fdh_paths(
+    inputs: ArrayLike, outputs: ArrayLike, *, min_outputs: Optional[ArrayLike] = None
+) -> List[FDHPath]:
     """Choose the nearest dominating observation one FDH layer at a time.
 
     Use strictly positive, finite, nonempty 2D matrices. A row dominates
@@ -29,32 +31,54 @@ def fdh_paths(inputs: ArrayLike, outputs: ArrayLike) -> List[FDHPath]:
     defines the successive layers. Duplicates share a layer.
 
     For each step, minimize the sum of absolute changes divided by each
-    column's range over the original sample. Constant columns contribute
+    column's range over the eligible sample. Constant columns contribute
     zero. Ties favor the earliest original row. Distances are local to a
     step. The final peer need not be the closest on the first frontier.
 
-    Returns one path per input row in the original order. The algorithm
+    Optionally supply a 1D min_outputs vector with one finite nonnegative
+    lower bound per output. Only observations meeting every bound (including
+    equality) enter the layers and distance calculation. Zero leaves a
+    column unrestricted. All data are validated before filtering.
+
+    Returns eligible rows in original order, or an empty list if none
+    qualify. Both id and path retain original row positions. The algorithm
     compares each pair of rows, without building a full distance matrix.
     """
     units = positive_units(inputs, outputs, None, None)
     costs = np.column_stack((units.inputs, -units.outputs))
+    ids = list(range(units.N))
+    if min_outputs is not None:
+        floor = np.asarray(min_outputs, dtype=float)
+        if (
+            floor.shape != (units.outputs.shape[1],)
+            or not np.isfinite(floor).all()
+            or (floor < 0).any()
+        ):
+            raise ValueError(
+                "min_outputs must have one finite nonnegative bound per output"
+            )
+        ids = np.flatnonzero((units.outputs >= floor).all(axis=1)).tolist()
+        if not ids:
+            return []
+        costs = costs[ids]
+
     ranges = np.ptp(costs, axis=0)
     ranges[ranges == 0] = 1.0
 
     # Lexicographic order puts every strict dominator before its descendants.
     order = np.lexsort(costs.T[::-1])
-    levels = np.zeros(units.N, dtype=int)
-    paths: List[Tuple[int, ...]] = [()] * units.N
+    levels = np.zeros(len(ids), dtype=int)
+    paths: List[Tuple[int, ...]] = [()] * len(ids)
     for row in order:
         i = int(row)
         better = (costs <= costs[i]).all(axis=1) & (costs < costs[i]).any(axis=1)
         previous = int(levels[better].max()) if better.any() else 0
         levels[i] = previous + 1
-        paths[i] = (i,)
+        paths[i] = (ids[i],)
         if previous:
             peers = np.flatnonzero(better & (levels == previous))
             distances = ((costs[i] - costs[peers]) / ranges).sum(axis=1)
             parent = int(peers[distances.argmin()])
             paths[i] += paths[parent]
 
-    return [FDHPath(i, int(levels[i]), path) for i, path in enumerate(paths)]
+    return [FDHPath(ids[i], int(levels[i]), path) for i, path in enumerate(paths)]

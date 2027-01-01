@@ -26,6 +26,17 @@ There are some ways to sophisticate this project:
 | Which Python versions and commands run in CI? | [Test workflow](.github/workflows/unit_test.yml) and [project configuration](pyproject.toml). |
 | Where do I edit a tutorial? | [Tutorial sources](tutorials/src/). The build generates copies in `tutorials/build/` and `_docs_src/tutorials/`. |
 
+When you know a public symbol, find its definition and related tests
+together. From the repository root, try the following command.
+
+```sh
+git grep -l -w fdh_paths -- 'src/Pyfrontier/frontier_model/*.py' 'tests/frontier_model/*.py'
+```
+
+Check the definition and a test that calls it directly. Matches can also
+be re-exports or docstrings. If a name is aliased, follow the public
+export and search for the local name or expand the search to the full tree.
+
 Each Python block in the [README](README.md) should run on its own
 against the checkout. Run `uv run pytest -q tests/test_readme.py` to
 locate broken examples by README line. This checks execution only.

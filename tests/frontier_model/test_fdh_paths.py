@@ -92,3 +92,47 @@ def test_invalid_data_on_either_side(bad):
         fdh_paths(bad, [[1]])
     with pytest.raises(ValueError):
         fdh_paths([[1]], bad)
+
+
+def test_min_outputs_filters_each_column_and_preserves_original_positions():
+    x = [[1], [5], [2], [3], [3]]
+    y = [[3, 1], [2, 2], [1, 3], [2, 3], [2, 3]]
+    assert fdh_paths(x, y, min_outputs=[2, 2]) == [
+        FDHPath(1, 2, (1, 3)),
+        FDHPath(3, 1, (3,)),
+        FDHPath(4, 1, (4,)),
+    ]
+    assert fdh_paths(x, y, min_outputs=[3, 3]) == []
+    assert fdh_paths(x, y, min_outputs=[0, 1]) == fdh_paths(x, y)
+
+
+def test_ineligible_outlier_does_not_change_normalization():
+    x = [[1, 100], [3, 1], [3, 100], [1, 1000]]
+    y = [[2], [2], [2], [1]]
+    assert fdh_paths(x, y)[2].path == (2, 1)
+    assert fdh_paths(x, y, min_outputs=[2])[2].path == (2, 0)
+
+
+@pytest.mark.parametrize("limit", [[], 1, [[1]], [1, 2], [np.inf], [np.nan], [-1]])
+def test_invalid_min_outputs(limit):
+    with pytest.raises(ValueError, match="min_outputs"):
+        fdh_paths([[1]], [[1]], min_outputs=limit)
+
+
+def test_output_floor_never_hides_invalid_data():
+    with pytest.raises(ValueError, match="inputs"):
+        fdh_paths([[0]], [[1]], min_outputs=[2])
+
+
+def test_floor_agrees_with_independent_subset_and_id_mapping():
+    rng = np.random.default_rng(22)
+    for _ in range(25):
+        x = rng.integers(1, 5, size=(16, 2))
+        y = rng.integers(1, 5, size=(16, 2))
+        ids = [i for i, (a, b) in enumerate(y) if a >= 2 and b >= 3]
+        expected = []
+        if ids:
+            for row in fdh_paths(x[ids], y[ids]):
+                path = tuple(ids[j] for j in row.path)
+                expected.append(FDHPath(ids[row.id], row.layer, path))
+        assert fdh_paths(x, y, min_outputs=[2, 3]) == expected
