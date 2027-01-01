@@ -98,11 +98,18 @@ model.fit(
     index=np.array([71, 93]),
     labels=np.array(["A", "B"]),
 )
+assert model.result[0].reference_weights() == {1: 1.0}
 target = model.result[0].virtual_dmu
 assert (target.id, target.label) == (71, "A")
 np.testing.assert_allclose(target.input, [3.0, 3.0])
 np.testing.assert_allclose(target.output, [2.0])
 ```
+
+The reference for A is B at position 1 (observation ID 93). Both
+`AdditiveResult` and `EnvelopResult` expose `reference_weights(threshold=0.0)`.
+Keys index the local `weights` list from zero. Super-efficiency removes the
+evaluated row before indexing. The filter keeps intensities strictly above
+a finite, nonnegative threshold and preserves their original scale.
 
 ## Slacks-based measure (available from source)
 
