@@ -1,10 +1,11 @@
 from dataclasses import dataclass
-from typing import List, Tuple
+from typing import Dict, List, Tuple
 
 import pulp
 from numpy.typing import ArrayLike
 
 from Pyfrontier.domain import Frontier, FrontierType
+from Pyfrontier.domain._weights import active_weights
 from Pyfrontier.frontier_model._directional_dea import _direction, _matrix
 
 
@@ -24,6 +25,18 @@ class UndesirableResult:
     input_target: Tuple[float, ...]
     good_target: Tuple[float, ...]
     bad_target: Tuple[float, ...]
+
+    def reference_weights(self, *, threshold: float = 0.0) -> Dict[int, float]:
+        """Map zero-based input row positions to total input intensities.
+
+        Add each peer's active and inactive weights before retaining totals
+        strictly above the finite nonnegative threshold. Totals are not
+        rescaled. Use active alone to reconstruct outputs.
+        """
+        if len(self.active) != len(self.inactive):
+            raise ValueError("expected one inactive weight per active weight")
+        totals = (a + d for a, d in zip(self.active, self.inactive))
+        return dict(active_weights(totals, threshold))
 
 
 def undesirable_analysis(

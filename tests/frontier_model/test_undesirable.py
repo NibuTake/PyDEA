@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -14,9 +16,32 @@ def test_nonuniform_abatement():
     assert a.score == pytest.approx(1)
     assert a.active == pytest.approx([0, 0.5, 0])
     assert a.inactive == pytest.approx([0, 0, 0.5])
+    assert a.reference_weights() == pytest.approx({1: 0.5, 2: 0.5})
     assert a.input_target == (2,)
     assert a.good_target == (1,)
     assert a.bad_target == pytest.approx([1])
+
+
+def test_reference_weights_filter_after_combining_both_components():
+    row = UndesirableResult(
+        0,
+        0.0,
+        (0.125, 0.25, 0.0, 0.25),
+        (0.125, 0.125, 0.375, 0.0),
+        (1.0,),
+        (1.0,),
+        (1.0,),
+    )
+    selected = row.reference_weights(threshold=0.25)
+    assert selected == {1: 0.375, 2: 0.375}
+    selected.clear()
+    assert row.reference_weights() == {0: 0.25, 1: 0.375, 2: 0.375, 3: 0.25}
+    assert row.reference_weights(threshold=0.375) == {}
+    for bad in (-1, np.nan, np.inf, -np.inf):
+        with pytest.raises(ValueError, match="threshold"):
+            row.reference_weights(threshold=bad)
+    with pytest.raises(ValueError, match="inactive weight"):
+        replace(row, inactive=(0.0,)).reference_weights()
 
 
 def test_bad_output_equality_prevents_free_disposal():
@@ -52,6 +77,10 @@ def test_reconstruct_feasible_plan(frontier: FrontierType):
         assert row.id == i
         a, d = np.array(row.active), np.array(row.inactive)
         assert min(a) >= -1e-7 and min(d) >= -1e-7
+        weights = row.reference_weights()
+        assert [weights.get(k, 0) for k in range(len(x))] == pytest.approx(
+            a + d, abs=1e-7
+        )
         assert row.input_target == pytest.approx(x[i] - row.score * gx[i])
         assert row.good_target == pytest.approx(y[i] + row.score * gy)
         assert row.bad_target == pytest.approx(b[i] - row.score * gb[i])

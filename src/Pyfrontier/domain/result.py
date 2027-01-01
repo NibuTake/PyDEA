@@ -172,6 +172,15 @@ class DirectionalResult(BaseResult):
     gy: np.ndarray
     label: Optional[str] = None
 
+    def reference_weights(self, *, threshold: float = 0.0) -> Dict[int, float]:
+        """Return peer intensities keyed by zero-based input row position.
+
+        Keep weights strictly above a finite nonnegative threshold without
+        rescaling. The weighted peer may differ from the directional target
+        when there is slack. IDs and labels do not affect the keys.
+        """
+        return dict(active_weights(self.weights, threshold))
+
     @property
     def virtual_dmu(self) -> DMU:
         """Target before slacks, which may differ from the weighted peer."""

@@ -66,6 +66,7 @@ first = model.result[0]
 print(first.score)              # 40.0
 print(first.virtual_dmu.input)  # [80. 10.]
 print(first.weights)            # [0.0, 1.0, 0.0]
+assert first.reference_weights() == {1: 1.0}
 ```
 
 The score is the maximum nonnegative `beta` with a feasible target
@@ -518,6 +519,7 @@ rows = undesirable_analysis(
     gx=[0], gy=[0], gb=[1],
 )
 print(rows[0].score, rows[0].bad_target)  # 1.0 (1.0,)
+assert sum(rows[0].reference_weights().values()) == 1.0
 ```
 
 At half activity, the second peer produces one good unit and one bad unit.
@@ -528,7 +530,10 @@ The score is the maximum step along `(-gx, +gy, -gb)`. Input use can be below
 its target and useful production above its target. Bad outputs must match
 their targets exactly. A zero bad output with a positive reduction direction
 therefore forces a zero step. The scale restriction (default VRS) applies
-to the sum of `active` and `inactive` weights. Only active weights produce
+to the sum of `active` and `inactive` weights. The call
+`row.reference_weights(threshold=0.01)` returns each peer's combined
+input weight above 0.01, keyed by its zero-based input row position.
+Filtering keeps the original scale. Only active weights produce
 outputs. The model permits an observed peer with clean production and does
 not enforce null jointness.
 
