@@ -39,6 +39,7 @@ def lookup(
     tests: Optional[str],
     *,
     show_test: bool = False,
+    fields_only: bool = False,
 ) -> str:
     """Find top-level definitions, direct methods and test file paths."""
     wanted = set(symbols)
@@ -61,8 +62,21 @@ def lookup(
             ):
                 continue
             if node.name in wanted:
-                matches.append(_fragment(path, lines, node, node.name))
-            elif isinstance(node, ast.ClassDef):
+                if fields_only and isinstance(node, ast.ClassDef):
+                    entries = [
+                        ast.get_source_segment(source, field)
+                        for field in node.body
+                        if isinstance(field, ast.AnnAssign)
+                        and isinstance(field.target, ast.Name)
+                    ]
+                    heading = f"{path}:{node.lineno}  {node.name} (declared fields)"
+                    matches.append(
+                        "\n".join([heading, *[item for item in entries if item]])
+                    )
+                else:
+                    matches.append(_fragment(path, lines, node, node.name))
+                    continue
+            if isinstance(node, ast.ClassDef):
                 for method in node.body:
                     if (
                         isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef))
@@ -90,6 +104,11 @@ def main() -> None:
         action="store_true",
         help="Include the dedicated test module if its name is unambiguous",
     )
+    parser.add_argument(
+        "--fields-only",
+        action="store_true",
+        help="For matched classes list direct annotations. Explicitly named methods are still shown.",
+    )
     args = parser.parse_args()
     if args.show_test and not args.tests:
         parser.error("--show-test requires --tests")
@@ -99,7 +118,15 @@ def main() -> None:
         for folder in ("src/Pyfrontier", "tests")
         for p in (root / folder).rglob("*.py")
     }
-    print(lookup(files, args.symbols, args.tests, show_test=args.show_test))
+    print(
+        lookup(
+            files,
+            args.symbols,
+            args.tests,
+            show_test=args.show_test,
+            fields_only=args.fields_only,
+        )
+    )
 
 
 if __name__ == "__main__":

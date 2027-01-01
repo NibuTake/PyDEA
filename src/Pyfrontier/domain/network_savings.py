@@ -1,8 +1,10 @@
 from dataclasses import dataclass
-from typing import Tuple
+from typing import Dict, Tuple, Union
 
 import numpy as np
 from numpy.typing import ArrayLike
+
+from Pyfrontier.domain._weights import active_weights
 
 
 @dataclass(frozen=True)
@@ -15,6 +17,23 @@ class NetworkSavings:
     projected_costs: np.ndarray
     weights: np.ndarray
     targets: Tuple[np.ndarray, ...]
+
+    def reference_weights(
+        self, stage: Union[int, np.integer], *, threshold: float = 0.0
+    ) -> Dict[int, float]:
+        """Return peer shares for a zero-based stage of the joint optimum.
+
+        Keys are positions in the supplied rows, including the target when
+        it is a peer. Each call returns a new dictionary. Keep shares
+        strictly above the finite, nonnegative threshold without rescaling.
+        The separate stage savings may require different peer mixtures.
+        """
+        if isinstance(stage, bool) or not isinstance(stage, (int, np.integer)):
+            raise TypeError("stage must be an integer")
+        index = int(stage)
+        if not 0 <= index < self.weights.shape[0]:
+            raise IndexError("stage outside the joint plan")
+        return dict(active_weights(self.weights[index], threshold))
 
     def savings_against(
         self, baseline: ArrayLike, *, relative: bool = False
