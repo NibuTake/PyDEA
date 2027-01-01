@@ -1,0 +1,18 @@
+from typing import TYPE_CHECKING
+
+from Pyfrontier.frontier_model import conditional_analysis, order_m
+
+if TYPE_CHECKING:
+    x = [[1.0], [2.0]]
+    z = [[0.0], [0.0]]
+
+    conditional_analysis(x, x, z, 0.0, frontier="FDH", orient="out")
+    conditional_analysis(x, x, z, [0.0], frontier="CRS", orient="in")
+    order_m(x, x, 2, orient="out", environment=z, bandwidth=0.0)
+    order_m(x, x, 1, orient="in")
+
+    # The unused-ignore-comment rule fails if these invalid calls become accepted.
+    conditional_analysis(x, x, z, 0.0, frontier="unknown")  # ty: ignore[invalid-argument-type]
+    conditional_analysis(x, x, z, 0.0, orient="up")  # ty: ignore[invalid-argument-type]
+    order_m(x, x, 1.5)  # ty: ignore[invalid-argument-type]
+    order_m(x, x, 1, orient="up")  # ty: ignore[invalid-argument-type]
